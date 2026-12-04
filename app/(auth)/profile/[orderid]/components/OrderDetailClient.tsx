@@ -18,39 +18,7 @@ import {
   Clock,
   ArrowLeft,
 } from "lucide-react";
-import type {
-  Order,
-  OrderItem,
-  ProductVariant,
-  ProductImage,
-  Address,
-} from "@prisma/client";
-
-type SerializableOrderItem = Omit<
-  OrderItem,
-  "price" | "total" | "createdAt" | "productVariant"
-> & {
-  price: string;
-  total: string;
-  createdAt: string;
-  product: { images: ProductImage[] };
-  productVariant: Pick<ProductVariant, "color" | "size"> | null;
-};
-
-type SerializableOrder = Omit<
-  Order,
-  "subtotal" | "shippingCost" | "tax" | "total" | "createdAt" | "updatedAt"
-> & {
-  subtotal: string;
-  shippingCost: string;
-  tax: string;
-  total: string;
-  createdAt: string;
-  updatedAt: string;
-  items: SerializableOrderItem[];
-  shippingAddress: Address;
-  billingAddress: Address;
-};
+import type { SerializableOrder } from "../types";
 
 type OrderDetailClientProps = {
   order: SerializableOrder;

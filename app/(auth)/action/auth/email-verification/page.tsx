@@ -1,14 +1,23 @@
-import { Suspense } from "react";
-import EmailVerificationContent from "./EmailVerificationContent";
+import { verifyEmailToken } from "@/lib/email-verification";
+import { redirect } from "next/navigation";
 
-export default function EmailVerificationPage({
+export default async function EmailVerificationPage({
   searchParams,
 }: {
-  searchParams: { token: string };
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  return (
-    <Suspense fallback={<div>Verifying your email...</div>}>
-      <EmailVerificationContent token={searchParams.token} />
-    </Suspense>
-  );
+  const { token } = await searchParams;
+  let status: string;
+
+  try {
+    const result = await verifyEmailToken(
+      typeof token === "string" ? token : null
+    );
+    status = result.status;
+  } catch (error) {
+    console.error("Email verification failed:", error);
+    status = "error";
+  }
+
+  redirect(`/login?verification=${status}`);
 }

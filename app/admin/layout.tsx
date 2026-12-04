@@ -5,9 +5,6 @@ import { motion } from "framer-motion";
 import { useRouter, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { AdminSidebar } from "@/components/admin/sidebar";
-import { useTheme } from "@/contexts/theme-context";
-import { Sun, Moon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 /**
  * Admin Layout Component
@@ -24,7 +21,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { data: session, status } = useSession();
-  const { theme, toggleTheme, isReady } = useTheme();
 
   // Auth check - skip for login/signup pages
   useEffect(() => {
@@ -50,6 +46,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       "/admin",
       "/admin/users",
       "/admin/orders",
+      "/admin/coupons",
       "admin/categories",
       "/admin/products",
       "/admin/settings",
@@ -93,35 +90,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               : "bg-gradient-to-b from-background to-muted/20 dark:!bg-gradient-to-b dark:!from-slate-900 dark:!to-slate-800"
           }`}
         >
-          {/* Theme Toggle - Middle Right */}
-          {isReady && (
-            <div className="fixed top-1/2 right-4 -translate-y-1/2 z-30">
-              <motion.button
-                onClick={toggleTheme}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className={cn(
-                  "rounded-full p-3 backdrop-blur-md shadow-lg border transition-all",
-                  theme === "dark"
-                    ? "bg-slate-800/80 border-slate-600/50 hover:bg-slate-700/80"
-                    : "bg-[#f7f5f2]/80 border-[#e8e0d8] hover:bg-white/90"
-                )}
-                aria-label={
-                  theme === "dark"
-                    ? "Switch to light mode"
-                    : "Switch to dark mode"
-                }
-              >
-                {theme === "dark" ? (
-                  <Moon className="h-5 w-5 md:h-6 md:w-6 text-blue-300" />
-                ) : (
-                  <Sun className="h-5 w-5 md:h-6 md:w-6 text-[#2d2520]" />
-                )}
-              </motion.button>
-            </div>
-          )}
-
           <div
             className={
               isAuthPage

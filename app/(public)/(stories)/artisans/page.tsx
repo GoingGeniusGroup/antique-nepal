@@ -68,6 +68,7 @@ export default function Artisans() {
             src={paperTexture}
             alt="Paper background texture"
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
@@ -131,6 +132,7 @@ export default function Artisans() {
                     src={styleNote.image}
                     alt=""
                     fill
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover group-hover:scale-110 transition-transform duration-500"
                   />
                 </div>
@@ -179,6 +181,7 @@ export default function Artisans() {
                   src={paperTexture}
                   alt="Alena Collection design texture"
                   fill
+                  sizes="50vw"
                   className="object-cover"
                 />
               </div>
@@ -187,6 +190,7 @@ export default function Artisans() {
                   src={paperTexture}
                   alt="Alena Collection design texture"
                   fill
+                  sizes="50vw"
                   className="object-cover"
                 />
               </div>

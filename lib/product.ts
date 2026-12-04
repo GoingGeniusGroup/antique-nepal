@@ -30,6 +30,7 @@ export interface Product {
   name: string;
   description: string | null;
   price: number;
+  stockQuantity?: number;
   isFeatured?: boolean;
   images: ProductImage[];
   categories: ProductCategory[];

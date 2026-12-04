@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { unstable_cache } from "next/cache";
 
 export async function GET(
   req: Request,
@@ -16,34 +15,35 @@ export async function GET(
       );
     }
 
-    const variants = await unstable_cache(
-      async () => {
-        const rows = await prisma.productVariant.findMany({
-          where: {
-            productId,
-            isActive: true,
-          },
-          orderBy: {
-            displayOrder: "asc",
-          },
-          select: {
-            id: true,
-            sku: true,
-            name: true,
-            price: true,
-            color: true,
-            size: true,
-          },
-        });
-
-        return rows.map((variant) => ({
-          ...variant,
-          price: variant.price === null ? null : Number(variant.price),
-        }));
+    const rows = await prisma.productVariant.findMany({
+      where: {
+        productId,
+        isActive: true,
       },
-      ["storefront-product-variants", productId],
-      { revalidate: 3600, tags: ["products"] }
-    )();
+      orderBy: {
+        displayOrder: "asc",
+      },
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        price: true,
+        color: true,
+        size: true,
+        inventory: { select: { quantity: true, reservedQuantity: true } },
+      },
+    });
+
+    const variants = rows.map((variant) => ({
+      ...variant,
+      price: variant.price === null ? null : Number(variant.price),
+      stockQuantity: Math.max(
+        0,
+        (variant.inventory?.quantity ?? 0) -
+          (variant.inventory?.reservedQuantity ?? 0)
+      ),
+      inventory: undefined,
+    }));
 
     return NextResponse.json({ variants });
   } catch (error) {

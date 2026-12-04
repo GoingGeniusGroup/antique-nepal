@@ -67,6 +67,7 @@ const CategoriesPage = () => {
             src={pageData.hero.background}
             alt="Background texture"
             fill
+            sizes="100vw"
             className="object-cover"
           />
         </div>
@@ -87,6 +88,7 @@ const CategoriesPage = () => {
             src={pageData.hero.background}
             alt="Background texture"
             fill
+            sizes="100vw"
             className="object-cover"
           />
         </div>
@@ -104,6 +106,7 @@ const CategoriesPage = () => {
                       src={category.image ?? "/product_placeholder.jpeg"}
                       alt={category.name}
                       fill // fill the parent div
+                      sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-cover transition-transform duration-500 group-hover:scale-110"
                     />
                   </div>

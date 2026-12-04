@@ -6,7 +6,7 @@ import {
 } from "@/components/landing/featured-collection";
 import Heritage from "@/components/landing/Heritage";
 
-import { Hero } from "@/components/landing/hero";
+import { Hero } from "@/components/landing/Hero";
 import ProductShowcase from "@/components/landing/ProductShowcase";
 import { Stats } from "@/components/landing/Stats";
 import { Sustainability } from "@/components/landing/Sustainability";

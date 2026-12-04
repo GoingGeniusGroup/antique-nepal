@@ -80,6 +80,7 @@ export default function ShippingPage() {
               src={paperTexture}
               alt="Paper texture background"
               fill
+              sizes="100vw"
               className="object-cover"
             />
           </div>

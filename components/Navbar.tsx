@@ -103,7 +103,7 @@ export const Navbar = () => {
   }, []);
 
   const fetchCounts = useCallback(async () => {
-    if (!userId || isAdmin) {
+    if (!userId) {
       setCartCount(0);
       setWishlistCount(0);
       setShowCartBadge(false);
@@ -114,7 +114,9 @@ export const Navbar = () => {
     try {
       const [cartRes, wishlistRes] = await Promise.all([
         fetch(`/api/cart`),
-        fetch(`/api/wishlist?userId=${userId}`),
+        isAdmin
+          ? Promise.resolve(null)
+          : fetch(`/api/wishlist?userId=${userId}`),
       ]);
 
       if (cartRes.ok) {
@@ -128,7 +130,7 @@ export const Navbar = () => {
         }
       }
 
-      if (wishlistRes.ok) {
+      if (wishlistRes?.ok) {
         const wishlistData = await wishlistRes.json();
         const count = wishlistData?.items?.length || 0;
         setWishlistCount(count);
@@ -137,6 +139,9 @@ export const Navbar = () => {
           const wishlistVisited = localStorage.getItem("wishlistVisited");
           setShowWishlistBadge(count > 0 && wishlistVisited !== "true");
         }
+      } else if (isAdmin) {
+        setWishlistCount(0);
+        setShowWishlistBadge(false);
       }
     } catch (err) {
       console.error("Failed to fetch counts:", err);
@@ -146,24 +151,29 @@ export const Navbar = () => {
   useEffect(() => {
     if (!hasMounted) return;
 
-    if (userId && !isAdmin) {
+    if (userId) {
       const cachedCartCount = parseInt(
         localStorage.getItem("cartCount") || "0",
         10
       );
-      const cachedWishlistCount = parseInt(
-        localStorage.getItem("wishlistCount") || "0",
-        10
-      );
       const cartVisited = localStorage.getItem("cartVisited");
-      const wishlistVisited = localStorage.getItem("wishlistVisited");
 
       setCartCount(cachedCartCount);
-      setWishlistCount(cachedWishlistCount);
       setShowCartBadge(cachedCartCount > 0 && cartVisited !== "true");
-      setShowWishlistBadge(
-        cachedWishlistCount > 0 && wishlistVisited !== "true"
-      );
+      if (!isAdmin) {
+        const cachedWishlistCount = parseInt(
+          localStorage.getItem("wishlistCount") || "0",
+          10
+        );
+        const wishlistVisited = localStorage.getItem("wishlistVisited");
+        setWishlistCount(cachedWishlistCount);
+        setShowWishlistBadge(
+          cachedWishlistCount > 0 && wishlistVisited !== "true"
+        );
+      } else {
+        setWishlistCount(0);
+        setShowWishlistBadge(false);
+      }
     }
 
     fetchCounts();
@@ -176,7 +186,7 @@ export const Navbar = () => {
   useEffect(() => {
     if (!hasMounted) return;
 
-    if (pathname === "/carts") {
+    if (pathname === "/checkout") {
       localStorage.setItem("cartVisited", "true");
       setShowCartBadge(false);
     } else if (pathname === "/wishlist") {
@@ -190,24 +200,29 @@ export const Navbar = () => {
     if (!hasMounted) return;
 
     const handleStorageChange = () => {
-      if (userId && !isAdmin) {
+      if (userId) {
         const cartCount = parseInt(
           localStorage.getItem("cartCount") || "0",
           10
         );
-        const wishlistCount = parseInt(
-          localStorage.getItem("wishlistCount") || "0",
-          10
-        );
         const cartVisited = localStorage.getItem("cartVisited");
-        const wishlistVisited = localStorage.getItem("wishlistVisited");
 
         setCartCount(cartCount);
-        setWishlistCount(wishlistCount);
         setShowCartBadge(cartCount > 0 && cartVisited !== "true");
-        setShowWishlistBadge(
-          wishlistCount > 0 && wishlistVisited !== "true"
-        );
+        if (!isAdmin) {
+          const wishlistCount = parseInt(
+            localStorage.getItem("wishlistCount") || "0",
+            10
+          );
+          const wishlistVisited = localStorage.getItem("wishlistVisited");
+          setWishlistCount(wishlistCount);
+          setShowWishlistBadge(
+            wishlistCount > 0 && wishlistVisited !== "true"
+          );
+        } else {
+          setWishlistCount(0);
+          setShowWishlistBadge(false);
+        }
       }
     };
 
@@ -225,13 +240,13 @@ export const Navbar = () => {
         <div className="container px-4 mx-auto">
           <div className="flex items-center justify-between h-16 sm:h-20">
             {/* Logo */}
-            <Link href="/" className="group flex min-w-0 max-w-[calc(100vw-6rem)] items-center gap-2 font-cinzel text-base font-semibold tracking-wide transition-opacity hover:opacity-80 sm:text-xl xl:max-w-none">
+            <Link href="/" className="group flex min-w-0 max-w-[calc(100vw-6rem)] items-center gap-2.5 font-cinzel text-base font-semibold tracking-wide transition-opacity hover:opacity-80 sm:text-xl xl:max-w-none">
               <Image
-                src="/logo/alena-collection-logo.jpg"
+                src="/sitelogo/1795511424907-alena%20collection%20logo.jpg"
                 alt=""
                 width={40}
                 height={40}
-                className="h-9 w-9 shrink-0 object-contain"
+                className="h-9 w-9 shrink-0 rounded-md object-contain"
               />
               <span className="truncate">
                 {general?.siteName || "Alena Collection"}
@@ -271,6 +286,7 @@ export const Navbar = () => {
                                   src={category.image ?? "/product_placeholder.jpeg"}
                                   alt={category.name}
                                   fill
+                                  sizes="300px"
                                   className="object-cover transition-transform duration-500 group-hover:scale-110"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
@@ -322,6 +338,7 @@ export const Navbar = () => {
                                   src={story.image}
                                   alt={story.name}
                                   fill
+                                  sizes="300px"
                                   className="object-cover transition-transform duration-500 group-hover:scale-110"
                                 />
                                 <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
@@ -357,25 +374,27 @@ export const Navbar = () => {
                 </Button>
               </Link>
 
-              {hasMounted && !isAdmin && (
+              {hasMounted && (
                 <>
-                  <Link href="/wishlist">
-                    <Button
-                      variant="ghost"
-                      aria-label="Wishlist"
-                      size="icon"
-                      className="relative hover:scale-110 hover:text-primary transition-transform"
-                    >
-                      <Heart className="w-5 h-5" />
-                      {showWishlistBadge && wishlistCount > 0 && (
-                        <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-semibold shadow-lg">
-                          {wishlistCount > 9 ? "9+" : wishlistCount}
-                        </span>
-                      )}
-                    </Button>
-                  </Link>
+                  {!isAdmin && (
+                    <Link href="/wishlist">
+                      <Button
+                        variant="ghost"
+                        aria-label="Wishlist"
+                        size="icon"
+                        className="relative hover:scale-110 hover:text-primary transition-transform"
+                      >
+                        <Heart className="w-5 h-5" />
+                        {showWishlistBadge && wishlistCount > 0 && (
+                          <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-semibold shadow-lg">
+                            {wishlistCount > 9 ? "9+" : wishlistCount}
+                          </span>
+                        )}
+                      </Button>
+                    </Link>
+                  )}
 
-                  <Link href="/carts">
+                  <Link href="/checkout">
                     <Button
                       variant="ghost"
                       aria-label="Cart"
@@ -536,20 +555,22 @@ export const Navbar = () => {
                     </Button>
                   </Link>
 
-                  {hasMounted && !isAdmin && (
+                  {hasMounted && (
                     <>
-                      <Link href="/wishlist" onClick={() => setIsOpen(false)}>
-                        <Button variant="outline" className="w-full justify-start relative">
-                          <Heart className="w-4 h-4 mr-2" /> Wishlist
-                          {showWishlistBadge && wishlistCount > 0 && (
-                            <span className="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-semibold">
-                              {wishlistCount > 9 ? "9+" : wishlistCount}
-                            </span>
-                          )}
-                        </Button>
-                      </Link>
+                      {!isAdmin && (
+                        <Link href="/wishlist" onClick={() => setIsOpen(false)}>
+                          <Button variant="outline" className="w-full justify-start relative">
+                            <Heart className="w-4 h-4 mr-2" /> Wishlist
+                            {showWishlistBadge && wishlistCount > 0 && (
+                              <span className="ml-auto bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-semibold">
+                                {wishlistCount > 9 ? "9+" : wishlistCount}
+                              </span>
+                            )}
+                          </Button>
+                        </Link>
+                      )}
 
-                      <Link href="/carts" onClick={() => setIsOpen(false)}>
+                      <Link href="/checkout" onClick={() => setIsOpen(false)}>
                         <Button variant="outline" className="w-full justify-start relative">
                           <ShoppingBag className="w-4 h-4 mr-2" /> Cart
                           {showCartBadge && cartCount > 0 && (

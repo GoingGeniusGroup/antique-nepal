@@ -71,6 +71,7 @@ export default function CategoryPage() {
             src={r.image || "/product_placeholder.jpeg"}
             alt={r.name}
             fill
+            sizes="64px"
             className="object-cover rounded-md"
           />
         </div>

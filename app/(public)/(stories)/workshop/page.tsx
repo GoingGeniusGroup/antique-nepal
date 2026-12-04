@@ -16,6 +16,7 @@ const Workshop = () => {
           alt="Alena Collection design texture"
           className="object-cover"
           fill
+          sizes="100vw"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60" />
         <div className="relative z-10 text-center px-4">
@@ -134,6 +135,7 @@ const Workshop = () => {
                     alt=""
                     className="object-cover rounded-lg"
                     fill
+                    sizes="(max-width: 768px) 100vw, 50vw"
                   />
                 </div>
               </div>

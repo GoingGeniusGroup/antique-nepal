@@ -38,9 +38,6 @@ export async function registerUser(formData: FormData) {
     const verificationExpiry = new Date();
     verificationExpiry.setHours(verificationExpiry.getHours() + 24); // expires in 24 hours
 
-    console.log("verificationToken:", verificationToken);
-    console.log("verificationExpiry:", verificationExpiry);
-
     const user = await prisma.user.create({
       data: {
         name: fullName,
@@ -52,8 +49,6 @@ export async function registerUser(formData: FormData) {
         verificationExpiry: verificationExpiry,
       },
     });
-
-    console.log("Created user:", user);
 
     // Send verification email
     await sendVerificationEmail(data.email, verificationToken);

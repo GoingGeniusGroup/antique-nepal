@@ -11,9 +11,19 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ShoppingBag, MapPin, CreditCard, Truck, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { createOrder, getCart, getUserAddresses } from "@/actions/checkout";
+import {
+  createOrder,
+  getCart,
+  getLatestShippingAddress,
+} from "@/actions/checkout";
 import { useSession } from "next-auth/react";
 import { formatNpr } from "@/lib/utils";
+import {
+  calculateShippingTotals,
+  NEPAL_ADDRESS_DATA,
+  shippingAddressSchema,
+  type ShippingAddressInput,
+} from "@/lib/shipping";
 
 interface CartItem {
   id: string;
@@ -25,22 +35,28 @@ interface CartItem {
   image: string;
 }
 
-interface Address {
-  id: string;
-  fullName: string;
-  phone: string;
-  addressLine1: string;
-  addressLine2?: string | null;
-  city: string;
-  state: string;
-  postalCode: string;
-  country: string;
-  isDefault: boolean;
-}
-
 type EsewaInitiationResponse = {
   formUrl: string;
   payload: Record<string, string>;
+};
+
+type KhaltiInitiationResponse = {
+  paymentUrl: string;
+};
+
+type AppliedCoupon = {
+  code: string;
+  discountAmount: number;
+};
+
+const EMPTY_SHIPPING_ADDRESS: ShippingAddressInput = {
+  fullName: "",
+  phone: "",
+  province: "",
+  district: "",
+  city: "",
+  street: "",
+  wardLandmark: "",
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -59,6 +75,12 @@ function isEsewaInitiationResponse(
   );
 }
 
+function isKhaltiInitiationResponse(
+  value: unknown
+): value is KhaltiInitiationResponse {
+  return isRecord(value) && typeof value.paymentUrl === "string";
+}
+
 export default function CheckoutClient({
   showDevPaymentSimulation,
 }: {
@@ -68,20 +90,31 @@ export default function CheckoutClient({
   const { data: session, status } = useSession();
   const [loading, setLoading] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [addresses, setAddresses] = useState<Address[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>("");
+  const [loadedAddressUserId, setLoadedAddressUserId] = useState<string | null>(
+    null
+  );
+  const [shippingAddress, setShippingAddress] =
+    useState<ShippingAddressInput>(EMPTY_SHIPPING_ADDRESS);
+  const [addressErrors, setAddressErrors] = useState<
+    Partial<Record<keyof ShippingAddressInput, string>>
+  >({});
   const [paymentMethod, setPaymentMethod] = useState("Cash on Delivery");
   const [orderNote, setOrderNote] = useState("");
   const [paymentError, setPaymentError] = useState("");
   const [paymentSuccessOrderId, setPaymentSuccessOrderId] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
 
   // Fetch data on client side for instant page load
   useEffect(() => {
+    let isCurrent = true;
     const callbackStatus = new URLSearchParams(window.location.search).get("status");
     if (callbackStatus === "failed" || callbackStatus === "error") {
       setPaymentError(
-        "Your eSewa payment was not completed, and the order remains pending. Check your orders, or contact support if you were charged."
+        "Your payment was not completed, and the order remains pending. Check your orders, or contact support if you were charged."
       );
     } else if (callbackStatus === "success") {
       setPaymentSuccessOrderId(
@@ -93,46 +126,143 @@ export default function CheckoutClient({
       if (status === "loading") return;
       
       if (!session?.user?.id) {
+        setCartItems([]);
+        setShippingAddress(EMPTY_SHIPPING_ADDRESS);
+        setAddressErrors({});
+        setLoadedAddressUserId(null);
         router.push("/login");
         return;
       }
 
+      const userId = session.user.id;
+      setLoading(true);
+      setCartItems([]);
+      setShippingAddress(EMPTY_SHIPPING_ADDRESS);
+      setAddressErrors({});
+      setLoadedAddressUserId(null);
+
       try {
-        const [cartResult, addressesResult] = await Promise.all([
+        const [cartResult, addressResult] = await Promise.all([
           getCart(),
-          getUserAddresses(),
+          getLatestShippingAddress(),
         ]);
+        if (!isCurrent) return;
 
         if (cartResult.success && cartResult.items) {
           setCartItems(cartResult.items);
         }
 
-        if (addressesResult.success && addressesResult.addresses) {
-          setAddresses(addressesResult.addresses);
-          const defaultAddr = addressesResult.addresses.find((a) => a.isDefault);
-          const firstAddr = addressesResult.addresses[0];
-          setSelectedAddressId(defaultAddr?.id || firstAddr?.id || "");
+        if (addressResult.success && addressResult.address) {
+          setShippingAddress(addressResult.address);
+          if (!shippingAddressSchema.safeParse(addressResult.address).success) {
+            toast.error(
+              "Your saved delivery address needs review before placing an order."
+            );
+          }
+        } else if (!addressResult.success) {
+          toast.error("Could not load your saved delivery address.");
         }
       } catch (error) {
-        console.error("Failed to fetch checkout data:", error);
-        toast.error("Failed to load checkout data");
+        if (isCurrent) {
+          console.error("Failed to fetch checkout data:", error);
+          toast.error("Failed to load checkout data");
+        }
       } finally {
-        setLoading(false);
+        if (isCurrent) {
+          setLoadedAddressUserId(userId);
+          setLoading(false);
+        }
       }
     };
 
     fetchData();
+    return () => {
+      isCurrent = false;
+    };
   }, [session, status, router]);
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const shipping = subtotal > 100 ? 0 : 10;
-  const total = subtotal + shipping;
+  const subtotal = Number(
+    cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)
+  );
+  const shippingTotals = shippingAddress.district
+    ? calculateShippingTotals(subtotal, shippingAddress.district)
+    : null;
+  const shipping = shippingTotals?.shippingFee ?? null;
+  const total = shippingTotals?.grandTotal ?? subtotal;
+  const finalTotal = Math.max(
+    0,
+    Number((total - (appliedCoupon?.discountAmount ?? 0)).toFixed(2))
+  );
 
-  const handlePlaceOrder = async (simulateEsewa = false) => {
-    if (!selectedAddressId) {
-      toast.error("Please select a delivery address");
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError("Enter a promo code.");
       return;
     }
+
+    setCouponLoading(true);
+    setCouponError("");
+    try {
+      const response = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal }),
+      });
+      const result: unknown = await response.json();
+      if (
+        !response.ok ||
+        !isRecord(result) ||
+        result.success !== true ||
+        typeof result.code !== "string" ||
+        typeof result.discountAmount !== "number"
+      ) {
+        const message =
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Unable to apply this promo code.";
+        throw new Error(message);
+      }
+
+      setAppliedCoupon({
+        code: result.code,
+        discountAmount: result.discountAmount,
+      });
+      setCouponInput(result.code);
+      toast.success("Promo code applied.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to apply this promo code.";
+      setAppliedCoupon(null);
+      setCouponError(message);
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const handlePlaceOrder = async (simulateEsewa = false) => {
+    const parsedAddress = shippingAddressSchema.safeParse(shippingAddress);
+    if (!parsedAddress.success) {
+      const nextErrors: Partial<
+        Record<keyof ShippingAddressInput, string>
+      > = {};
+      for (const issue of parsedAddress.error.issues) {
+        const field = issue.path[0];
+        if (
+          typeof field === "string" &&
+          field in shippingAddress &&
+          !nextErrors[field as keyof ShippingAddressInput]
+        ) {
+          nextErrors[field as keyof ShippingAddressInput] = issue.message;
+        }
+      }
+      setAddressErrors(nextErrors);
+      toast.error("Please check the delivery address fields.");
+      return;
+    }
+    setAddressErrors({});
 
     if (cartItems.length === 0) {
       toast.error("Your cart is empty");
@@ -143,10 +273,10 @@ export default function CheckoutClient({
     setPaymentError("");
     try {
       const result = await createOrder({
-        shippingAddressId: selectedAddressId,
-        billingAddressId: selectedAddressId,
+        shippingAddress: parsedAddress.data,
         paymentMethod,
         customerNote: orderNote || undefined,
+        couponCode: appliedCoupon?.code,
       });
 
       if (result.success && result.order) {
@@ -182,10 +312,7 @@ export default function CheckoutClient({
           const response = await fetch("/api/payment/initiate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: result.order.id,
-              totalAmount: result.order.total,
-            }),
+            body: JSON.stringify({ orderId: result.order.id }),
           });
 
           if (!response.ok) {
@@ -215,19 +342,43 @@ export default function CheckoutClient({
           return;
         }
 
+        if (paymentMethod === "Khalti") {
+          const response = await fetch("/api/payment/khalti/initiate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ orderId: result.order.id }),
+          });
+          if (!response.ok) {
+            throw new Error("Could not start Khalti payment.");
+          }
+
+          const initiationData: unknown = await response.json();
+          if (!isKhaltiInitiationResponse(initiationData)) {
+            throw new Error("The Khalti payment response was invalid.");
+          }
+
+          window.location.assign(initiationData.paymentUrl);
+          return;
+        }
+
         toast.success(`Order placed successfully! Order #${result.order.orderNumber}`);
 
         setTimeout(() => {
           router.push("/profile");
         }, 1500);
       } else {
-        toast.error(result.error || "Failed to place order");
+        const message = result.error || "Failed to place order";
+        if (appliedCoupon && /promo code/i.test(message)) {
+          setAppliedCoupon(null);
+          setCouponError(message);
+        }
+        toast.error(message);
       }
     } catch (error) {
       console.error("Checkout error:", error);
       const message =
-        paymentMethod === "eSewa"
-          ? "Your order was created, but we couldn't start eSewa payment. Please contact support before placing another order."
+        paymentMethod === "eSewa" || paymentMethod === "Khalti"
+          ? `Your order was created, but we couldn't start ${paymentMethod} payment. Please contact support before placing another order.`
           : "Failed to place order";
       setPaymentError(message);
       toast.error(message);
@@ -236,8 +387,28 @@ export default function CheckoutClient({
     }
   };
 
+  const renderAddressError = (field: keyof ShippingAddressInput) =>
+    addressErrors[field] ? (
+      <p className="mt-1 text-sm text-destructive" role="alert">
+        {addressErrors[field]}
+      </p>
+    ) : null;
+
+  const updateAddressText = (
+    field: "fullName" | "phone" | "street" | "wardLandmark",
+    value: string
+  ) => {
+    setShippingAddress((current) => ({ ...current, [field]: value }));
+    setAddressErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
   // Show loading state
-  if (loading || status === "loading") {
+  if (
+    loading ||
+    status === "loading" ||
+    !session?.user?.id ||
+    loadedAddressUserId !== session.user.id
+  ) {
     return (
       <div className="min-h-screen pt-24 pb-16 bg-background">
         <div className="container mx-auto max-w-2xl px-3 sm:px-4">
@@ -310,57 +481,165 @@ export default function CheckoutClient({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {addresses.length === 0 ? (
-                  <div className="text-center py-8">
-                    <MapPin className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground mb-4">No saved addresses found</p>
-                    <Button asChild variant="outline">
-                      <Link href="/profile">Add Address in Profile</Link>
-                    </Button>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="shipping-full-name">Recipient full name</Label>
+                    <input
+                      id="shipping-full-name"
+                      autoComplete="name"
+                      value={shippingAddress.fullName}
+                      onChange={(event) =>
+                        updateAddressText("fullName", event.target.value)
+                      }
+                      aria-invalid={Boolean(addressErrors.fullName)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                    {renderAddressError("fullName")}
                   </div>
-                ) : (
-                  <RadioGroup value={selectedAddressId} onValueChange={setSelectedAddressId}>
-                    <div className="space-y-4">
-                      {addresses.map((address) => (
-                        <div
-                          key={address.id}
-                          className={`border rounded-lg p-4 cursor-pointer transition-all ${
-                            selectedAddressId === address.id
-                              ? "border-primary bg-primary/5"
-                              : "border-border hover:border-primary/50"
-                          }`}
-                          onClick={() => setSelectedAddressId(address.id)}
-                        >
-                          <div className="flex min-w-0 items-start space-x-3">
-                            <RadioGroupItem value={address.id} id={address.id} className="mt-1" />
-                            <Label htmlFor={address.id} className="min-w-0 flex-1 cursor-pointer">
-                              <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="w-full min-w-0 break-words">
-                                  <div className="font-semibold">{address.fullName}</div>
-                                  <div className="mt-1 text-sm text-muted-foreground">
-                                    {address.addressLine1}
-                                    {address.addressLine2 && `, ${address.addressLine2}`}
-                                  </div>
-                                  <div className="text-sm text-muted-foreground">
-                                    {address.city}, {address.state} {address.postalCode}
-                                  </div>
-                                  <div className="text-sm text-muted-foreground">
-                                    Phone: {address.phone}
-                                  </div>
-                                </div>
-                                {address.isDefault && (
-                                  <span className="inline-flex shrink-0 self-start items-center rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary sm:self-center">
-                                    Default Address
-                                  </span>
-                                )}
-                              </div>
-                            </Label>
-                          </div>
-                        </div>
+                  <div>
+                    <Label htmlFor="shipping-phone">Nepali mobile number</Label>
+                    <input
+                      id="shipping-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={10}
+                      placeholder="98XXXXXXXX"
+                      value={shippingAddress.phone}
+                      onChange={(event) =>
+                        updateAddressText("phone", event.target.value)
+                      }
+                      aria-invalid={Boolean(addressErrors.phone)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                    {renderAddressError("phone")}
+                  </div>
+                  <div>
+                    <Label htmlFor="shipping-province">Province</Label>
+                    <select
+                      id="shipping-province"
+                      value={shippingAddress.province}
+                      onChange={(event) => {
+                        setShippingAddress((current) => ({
+                          ...current,
+                          province: event.target.value,
+                          district: "",
+                          city: "",
+                        }));
+                        setAddressErrors((current) => ({
+                          ...current,
+                          province: undefined,
+                          district: undefined,
+                          city: undefined,
+                        }));
+                      }}
+                      aria-invalid={Boolean(addressErrors.province)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    >
+                      <option value="">Select province</option>
+                      {Object.keys(NEPAL_ADDRESS_DATA).map((province) => (
+                        <option key={province} value={province}>
+                          {province}
+                        </option>
                       ))}
-                    </div>
-                  </RadioGroup>
-                )}
+                    </select>
+                    {renderAddressError("province")}
+                  </div>
+                  <div>
+                    <Label htmlFor="shipping-district">District</Label>
+                    <select
+                      id="shipping-district"
+                      value={shippingAddress.district}
+                      disabled={!shippingAddress.province}
+                      onChange={(event) => {
+                        setShippingAddress((current) => ({
+                          ...current,
+                          district: event.target.value,
+                          city: "",
+                        }));
+                        setAddressErrors((current) => ({
+                          ...current,
+                          district: undefined,
+                          city: undefined,
+                        }));
+                      }}
+                      aria-invalid={Boolean(addressErrors.district)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                    >
+                      <option value="">Select district</option>
+                      {Object.keys(
+                        NEPAL_ADDRESS_DATA[shippingAddress.province] ?? {}
+                      ).map((district) => (
+                        <option key={district} value={district}>
+                          {district}
+                        </option>
+                      ))}
+                    </select>
+                    {renderAddressError("district")}
+                  </div>
+                  <div>
+                    <Label htmlFor="shipping-city">City / Municipality</Label>
+                    <select
+                      id="shipping-city"
+                      value={shippingAddress.city}
+                      disabled={!shippingAddress.district}
+                      onChange={(event) => {
+                        setShippingAddress((current) => ({
+                          ...current,
+                          city: event.target.value,
+                        }));
+                        setAddressErrors((current) => ({
+                          ...current,
+                          city: undefined,
+                        }));
+                      }}
+                      aria-invalid={Boolean(addressErrors.city)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                    >
+                      <option value="">Select city or municipality</option>
+                      {(
+                        NEPAL_ADDRESS_DATA[shippingAddress.province]?.[
+                          shippingAddress.district
+                        ] ?? []
+                      ).map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                    {renderAddressError("city")}
+                  </div>
+                  <div>
+                    <Label htmlFor="shipping-street">Street / tole</Label>
+                    <input
+                      id="shipping-street"
+                      autoComplete="address-line1"
+                      maxLength={160}
+                      value={shippingAddress.street}
+                      onChange={(event) =>
+                        updateAddressText("street", event.target.value)
+                      }
+                      aria-invalid={Boolean(addressErrors.street)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                    {renderAddressError("street")}
+                  </div>
+                  <div>
+                    <Label htmlFor="shipping-ward">Ward / landmark</Label>
+                    <input
+                      id="shipping-ward"
+                      maxLength={160}
+                      placeholder="Ward 5, near ..."
+                      value={shippingAddress.wardLandmark}
+                      onChange={(event) =>
+                        updateAddressText("wardLandmark", event.target.value)
+                      }
+                      aria-invalid={Boolean(addressErrors.wardLandmark)}
+                      className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                    {renderAddressError("wardLandmark")}
+                  </div>
+                </div>
               </CardContent>
             </Card>
 
@@ -373,7 +652,13 @@ export default function CheckoutClient({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
+                <RadioGroup
+                  value={paymentMethod}
+                  onValueChange={(value) => {
+                    setPaymentMethod(value);
+                    setPaymentError("");
+                  }}
+                >
                   <div className="flex min-w-0 items-start space-x-3 border rounded-lg p-4 bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
                     <RadioGroupItem value="Cash on Delivery" id="cod" className="mt-1" />
                     <Label htmlFor="cod" className="min-w-0 flex-1 cursor-pointer">
@@ -399,6 +684,15 @@ export default function CheckoutClient({
                       <div className="font-semibold">eSewa</div>
                       <div className="text-sm text-muted-foreground mt-1">
                         Pay securely through eSewa
+                      </div>
+                    </Label>
+                  </div>
+                  <div className="flex min-w-0 items-start space-x-3 border rounded-lg p-4 mt-4">
+                    <RadioGroupItem value="Khalti" id="khalti" className="mt-1" />
+                    <Label htmlFor="khalti" className="min-w-0 flex-1 cursor-pointer">
+                      <div className="font-semibold">Pay with Khalti</div>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        Pay securely through Khalti
                       </div>
                     </Label>
                   </div>
@@ -464,17 +758,85 @@ export default function CheckoutClient({
                   </div>
                   <div className="flex min-w-0 justify-between gap-2 text-sm">
                     <span className="min-w-0 text-muted-foreground">Shipping</span>
-                    <span className="shrink-0 whitespace-nowrap">{shipping === 0 ? "Free" : formatNpr(shipping)}</span>
+                    <span className="shrink-0 whitespace-nowrap">
+                      {shipping === null
+                        ? "Select district"
+                        : shipping === 0
+                          ? "Free"
+                          : formatNpr(shipping)}
+                    </span>
                   </div>
-                  {subtotal > 100 && (
+                  {shippingTotals?.isFreeShipping && (
                     <p className="text-xs text-green-600 dark:text-green-400">
                       🎉 Free shipping applied!
                     </p>
                   )}
+                  {appliedCoupon && (
+                    <div className="flex min-w-0 justify-between gap-2 text-sm">
+                      <span className="min-w-0 text-muted-foreground">
+                        Discount ({appliedCoupon.code})
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap text-green-700 dark:text-green-400">
+                        - {formatNpr(appliedCoupon.discountAmount)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="space-y-2 rounded-md border p-3">
+                    <Label htmlFor="checkout-promo-code">Promo Code</Label>
+                    <div className="flex gap-2">
+                      <input
+                        id="checkout-promo-code"
+                        value={couponInput}
+                        maxLength={40}
+                        onChange={(event) => {
+                          setCouponInput(event.target.value);
+                          setAppliedCoupon(null);
+                          setCouponError("");
+                        }}
+                        className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                        placeholder="Enter code"
+                        aria-invalid={Boolean(couponError)}
+                        aria-describedby={
+                          couponError ? "checkout-promo-error" : undefined
+                        }
+                      />
+                      {appliedCoupon ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponInput("");
+                            setCouponError("");
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={couponLoading || !couponInput.trim()}
+                          onClick={handleApplyCoupon}
+                        >
+                          {couponLoading ? "Applying..." : "Apply"}
+                        </Button>
+                      )}
+                    </div>
+                    {couponError && (
+                      <p
+                        id="checkout-promo-error"
+                        className="text-sm text-destructive"
+                        role="alert"
+                      >
+                        {couponError}
+                      </p>
+                    )}
+                  </div>
                   <Separator />
                   <div className="flex min-w-0 justify-between gap-2 text-lg font-bold">
                     <span className="min-w-0">Total</span>
-                    <span className="shrink-0 whitespace-nowrap">{formatNpr(total)}</span>
+                    <span className="shrink-0 whitespace-nowrap">{formatNpr(finalTotal)}</span>
                   </div>
                 </div>
 
@@ -482,7 +844,9 @@ export default function CheckoutClient({
                   className="w-full"
                   size="lg"
                   onClick={() => handlePlaceOrder()}
-                  disabled={submitting || !selectedAddressId || cartItems.length === 0}
+                  disabled={
+                    submitting || couponLoading || cartItems.length === 0
+                  }
                 >
                   {submitting ? (
                     <>
@@ -502,7 +866,9 @@ export default function CheckoutClient({
                     className="w-full"
                     variant="outline"
                     onClick={() => handlePlaceOrder(true)}
-                    disabled={submitting || !selectedAddressId || cartItems.length === 0}
+                    disabled={
+                      submitting || couponLoading || cartItems.length === 0
+                    }
                   >
                     Simulate eSewa Payment Success
                   </Button>

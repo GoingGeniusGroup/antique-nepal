@@ -1,32 +1,6 @@
 import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Image } from '@react-pdf/renderer';
-import type { Order, OrderItem, ProductVariant, ProductImage, Address } from '@prisma/client';
-
-type SerializableOrderItem = Omit<
-    OrderItem,
-    "price" | "total" | "createdAt" | "productVariant"
-  > & {
-    price: string;
-    total: string;
-    createdAt: string;
-    product: { images: ProductImage[] };
-    productVariant: Pick<ProductVariant, "color" | "size"> | null;
-  };
-
-type SerializableOrder = Omit<
-    Order,
-    "subtotal" | "shippingCost" | "tax" | "total" | "createdAt" | "updatedAt"
-  > & {
-    subtotal: string;
-    shippingCost: string;
-    tax: string;
-    total: string;
-    createdAt: string;
-    updatedAt: string;
-    items: SerializableOrderItem[];
-    shippingAddress: Address;
-    billingAddress: Address;
-  };
+import type { SerializableOrder } from '../types';
 
 function getPdfSafeImageUrl(rawUrl?: string | null): string | null {
   if (!rawUrl) return null;
@@ -217,7 +191,13 @@ const styles = StyleSheet.create({
     },
 });
 
-const OrderDetailPDF = ({ order }: { order: SerializableOrder }) => (
+const OrderDetailPDF = ({
+  order,
+  paymentMethod,
+}: {
+  order: SerializableOrder;
+  paymentMethod?: string;
+}) => (
   <Document>
     <Page size="A4" style={styles.page}>
         <View style={styles.header}>
@@ -294,9 +274,25 @@ const OrderDetailPDF = ({ order }: { order: SerializableOrder }) => (
                         <Text style={styles.summaryValue}>NPR {Number(order.subtotal).toLocaleString()}</Text>
                     </View>
                     <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Shipping</Text>
+                        <Text style={styles.summaryLabel}>Shipping Fee</Text>
                         <Text style={styles.summaryValue}>NPR {Number(order.shippingCost).toLocaleString()}</Text>
                     </View>
+                    {Number(order.discountAmount) > 0 && (
+                        <View style={styles.summaryRow}>
+                            <Text style={styles.summaryLabel}>
+                                Discount{order.couponCode ? ` (${order.couponCode})` : ""}
+                            </Text>
+                            <Text style={styles.summaryValue}>
+                                - NPR {Number(order.discountAmount).toLocaleString()}
+                            </Text>
+                        </View>
+                    )}
+                    {paymentMethod && (
+                        <View style={styles.summaryRow}>
+                            <Text style={styles.summaryLabel}>Payment Method</Text>
+                            <Text style={styles.summaryValue}>{paymentMethod}</Text>
+                        </View>
+                    )}
                     <View style={styles.summaryRow}>
                         <Text style={styles.summaryLabel}>Tax</Text>
                         <Text style={styles.summaryValue}>NPR {Number(order.tax).toLocaleString()}</Text>

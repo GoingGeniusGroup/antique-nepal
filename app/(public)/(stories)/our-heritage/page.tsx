@@ -16,6 +16,7 @@ export default function Heritage() {
             src={paperTexture}
             alt="Paper background texture"
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
@@ -58,6 +59,7 @@ export default function Heritage() {
                   src={paperTexture}
                   alt="Textural inspiration for the collection"
                   fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
                 />
               </div>
@@ -81,6 +83,7 @@ export default function Heritage() {
                   src={paperTexture}
                   alt="Collection inspiration"
                   fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
                 />
               </div>
@@ -105,6 +108,7 @@ export default function Heritage() {
                   src={paperTexture}
                   alt="Details that inspire the collection"
                   fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
                 />
               </div>

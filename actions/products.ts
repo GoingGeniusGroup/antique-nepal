@@ -30,6 +30,7 @@ export interface ProductData {
     price?: number;
     color?: string;
     size?: string;
+    stockQuantity: number;
     inStock: boolean;
   }[];
 }
@@ -82,17 +83,24 @@ function toProductData(product: ProductWithCardRelations): ProductData {
         : `/${clean}`;
   }
 
-  const variants = product.variants.map((variant) => ({
-    id: variant.id,
-    sku: variant.sku,
-    name: variant.name,
-    price: variant.price ? Number(variant.price) : undefined,
-    color: variant.color || undefined,
-    size: variant.size || undefined,
-    inStock: variant.inventory
-      ? variant.inventory.quantity - variant.inventory.reservedQuantity > 0
-      : false,
-  }));
+  const variants = product.variants.map((variant) => {
+    const stockQuantity = variant.inventory
+      ? Math.max(
+          0,
+          variant.inventory.quantity - variant.inventory.reservedQuantity
+        )
+      : 0;
+    return {
+      id: variant.id,
+      sku: variant.sku,
+      name: variant.name,
+      price: variant.price ? Number(variant.price) : undefined,
+      color: variant.color || undefined,
+      size: variant.size || undefined,
+      stockQuantity,
+      inStock: stockQuantity > 0,
+    };
+  });
 
   return {
     id: product.id,

@@ -22,6 +22,7 @@ const backgroundFade = {
 const LoginPage = () => {
   const searchParams = useSearchParams();
   const error = searchParams.get("error");
+  const verification = searchParams.get("verification");
 
   useEffect(() => {
     if (error) {
@@ -43,6 +44,32 @@ const LoginPage = () => {
       toast.error(errorMessage);
     }
   }, [error]);
+
+  useEffect(() => {
+    switch (verification) {
+      case "verified":
+        toast.success("Email verified successfully. You can now sign in.");
+        break;
+      case "already-verified":
+        toast.success("Your email is already verified. Please sign in.");
+        break;
+      case "expired":
+        toast.error(
+          "This verification link has expired. Please contact support for a new one."
+        );
+        break;
+      case "invalid":
+        toast.error(
+          "This verification link is invalid or has already been used. Please sign in or contact support."
+        );
+        break;
+      case "error":
+        toast.error(
+          "We could not verify your email right now. Please try again later."
+        );
+        break;
+    }
+  }, [verification]);
 
   return (
     <div className="overflow-hidden bg-background dark:bg-gray-950 transition-colors duration-300">

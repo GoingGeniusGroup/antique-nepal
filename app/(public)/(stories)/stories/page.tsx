@@ -69,6 +69,7 @@ export default function StoriesHub() {
             src={paperTexture}
             alt="Paper background texture"
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
@@ -111,6 +112,7 @@ export default function StoriesHub() {
                         src={story.image}
                         alt=""
                         fill
+                        sizes="(max-width: 768px) 100vw, 50vw"
                         className="object-cover group-hover:scale-110 transition-transform duration-700"
                       />
                       <div

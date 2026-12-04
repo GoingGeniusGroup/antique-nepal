@@ -12,7 +12,7 @@ interface ProductsBannerSectionProps {
 export default function ProductsBannerSection({
   title,
   subtitle,
-  imageSrc = "/hero-mountains.jpg",
+  imageSrc = "/images/alenacollection.png",
 }: ProductsBannerSectionProps) {
   const { theme, isReady } = useTheme();
   const isDark = isReady && theme === "dark";
@@ -24,6 +24,7 @@ export default function ProductsBannerSection({
         src={imageSrc}
         alt="Products Banner"
         fill
+        sizes="100vw"
         className="object-cover"
         priority
         placeholder="blur"

@@ -88,6 +88,7 @@ export default function FAQPage() {
               src={paperTexture}
               alt="Paper texture background"
               fill
+              sizes="100vw"
               className="object-cover"
             />
           </div>

@@ -628,6 +628,14 @@ model Order {
   paymentStatus     PaymentStatus @default(PENDING)
   subtotal          Decimal
   shippingCost      Decimal
+  shippingFee       Decimal
+  shippingProvince  String
+  shippingDistrict  String
+  shippingCity      String
+  shippingStreet    String
+  shippingWardLandmark String
+  shippingRecipientName String
+  shippingPhone     String
   tax               Decimal
   total             Decimal
   currency          String        @default("NPR")
@@ -652,10 +660,14 @@ REFUNDED → Money returned to customer
 **Price Breakdown:**
 ```
 Subtotal: Sum of all items
-+ Shipping Cost
++ Shipping Fee (NPR 100 in Kathmandu Valley, otherwise NPR 200)
+  - Free when subtotal is at least NPR 3,500
 + Tax
 = Total (amount charged)
 ```
+
+`shippingFee` and the structured `shipping*` columns preserve an order-time
+snapshot; checkout calculates the fee and total on the server.
 
 **Why Separate Shipping and Billing Address?**
 - Customer may want delivery elsewhere (gift, work address)
@@ -712,6 +724,7 @@ model Address {
   addressLine1   String
   addressLine2   String?
   city           String
+  district       String?
   state          String
   postalCode     String
   country        String      @default("Nepal")
@@ -752,6 +765,7 @@ model Payment {
   id              String        @id @default(cuid())
   orderId         String
   stripePaymentId String?       @unique
+  khaltiPidx      String?
   amount          Decimal
   currency        String        @default("NPR")
   status          PaymentStatus
@@ -786,6 +800,8 @@ model Payment {
   "receiptUrl": "https://stripe.com/receipt/xyz"
 }
 ```
+
+`khaltiPidx` stores Khalti's unique payment identifier in a nullable, indexed column.
 
 ---
 

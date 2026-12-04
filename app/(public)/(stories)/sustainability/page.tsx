@@ -134,7 +134,13 @@ const SustainabilityPage = () => {
           animate={{ opacity: 0.05 }}
           transition={{ duration: 1.5 }}
         >
-          <Image src={paperTexture} alt="" className="object-cover" fill />
+          <Image
+            src={paperTexture}
+            alt=""
+            className="object-cover"
+            fill
+            sizes="100vw"
+          />
         </motion.div>
 
         <div className="container relative">
@@ -306,6 +312,7 @@ const SustainabilityPage = () => {
                   alt="Alena Collection design texture"
                   className="object-cover"
                   fill
+                  sizes="(max-width: 768px) 100vw, 50vw"
                 />
               </motion.div>
 

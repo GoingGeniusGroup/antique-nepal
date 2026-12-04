@@ -14,12 +14,6 @@ const updateCartItemSchema = z.object({
   quantity: z.number().int().positive(),
 });
 
-function isAdmin(
-  session: { user?: object | null } | null | undefined
-) {
-  return (session?.user as { role?: string } | undefined)?.role === "ADMIN";
-}
-
 // GET - Fetch cart items for a user
 export async function GET() {
   try {
@@ -30,14 +24,6 @@ export async function GET() {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
-      );
-    }
-
-    // Prevent admins from accessing cart
-    if (isAdmin(session)) {
-      return NextResponse.json(
-        { error: "Admin users cannot access cart" },
-        { status: 403 }
       );
     }
 
@@ -91,14 +77,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
-      );
-    }
-
-    // Prevent admins from adding to cart
-    if (isAdmin(session)) {
-      return NextResponse.json(
-        { error: "Admin users cannot add items to cart" },
-        { status: 403 }
       );
     }
 
@@ -227,14 +205,6 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    // Prevent admins from updating cart
-    if (isAdmin(session)) {
-      return NextResponse.json(
-        { error: "Admin users cannot update cart" },
-        { status: 403 }
-      );
-    }
-
     const body: unknown = await req.json();
     const parsedBody = updateCartItemSchema.safeParse(body);
     if (!parsedBody.success) {
@@ -299,14 +269,6 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json(
         { error: "Authentication required" },
         { status: 401 }
-      );
-    }
-
-    // Prevent admins from deleting from cart
-    if (isAdmin(session)) {
-      return NextResponse.json(
-        { error: "Admin users cannot delete cart items" },
-        { status: 403 }
       );
     }
 

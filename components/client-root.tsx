@@ -4,7 +4,7 @@ import { PropsWithChildren, useState, useEffect } from "react";
 import { useTheme } from "@/contexts/theme-context";
 import { NavigationProvider, useNavigation } from "@/contexts/navigation-context";
 import { LoadingScreen } from "@/components/loading-screen";
-import { Navbar } from "@/components/navbar";
+import { Navbar } from "@/components/Navbar";
 import { usePathname } from "next/navigation";
 
 function ClientRootContent({ children }: PropsWithChildren) {

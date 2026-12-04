@@ -23,6 +23,8 @@ interface ProductVariant {
   price?: number;
   color?: string;
   size?: string;
+  stockQuantity: number;
+  inStock: boolean;
 }
 
 interface VariantModalProps {
@@ -56,15 +58,20 @@ export function VariantModal({
 
   const selectedVariantData = variants.find((v) => v.id === selectedVariant);
   const displayPrice = selectedVariantData?.price || basePrice;
+  const availableStock = selectedVariantData?.stockQuantity ?? 0;
 
   const handleAddToCart = async () => {
-    if (!selectedVariantData) {
+    if (!selectedVariantData || !selectedVariantData.inStock) {
       toast.error("Please select an available variant");
       return;
     }
 
     if (quantity < 1) {
       toast.error("Quantity must be at least 1");
+      return;
+    }
+    if (quantity > availableStock) {
+      toast.error(`Only ${availableStock} available for this option.`);
       return;
     }
 

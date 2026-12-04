@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
-import { sendOrderReceiptEmail } from "@/lib/mailer";
+import { sendReceiptForPaidOrder } from "@/lib/order-receipt";
 
 type EsewaCallback = {
   transaction_uuid: string;
@@ -299,64 +299,9 @@ export async function GET(request: NextRequest) {
       return redirectToCheckout(request);
     }
 
-    if (confirmation === "newly-confirmed") {
+    if (confirmation === "newly-confirmed" || confirmation === "already-paid") {
       try {
-        const fullOrder = await prisma.order.findUnique({
-          where: { id: orderId },
-          include: {
-            user: true,
-            shippingAddress: true,
-            billingAddress: true,
-            items: {
-              include: {
-                product: {
-                  include: {
-                    images: {
-                      where: { isPrimary: true },
-                    },
-                  },
-                },
-                productVariant: {
-                  select: {
-                    color: true,
-                    size: true,
-                  },
-                },
-              },
-            },
-          },
-        });
-
-        const customerEmail = fullOrder?.user?.email;
-        if (fullOrder && customerEmail) {
-          const serializedOrder = {
-            ...fullOrder,
-            subtotal: fullOrder.subtotal.toString(),
-            shippingCost: fullOrder.shippingCost.toString(),
-            tax: fullOrder.tax.toString(),
-            total: fullOrder.total.toString(),
-            createdAt: fullOrder.createdAt.toISOString(),
-            updatedAt: fullOrder.updatedAt.toISOString(),
-            items: fullOrder.items.map((item) => ({
-              ...item,
-              price: item.price.toString(),
-              total: item.total.toString(),
-              createdAt: item.createdAt.toISOString(),
-            })),
-          };
-
-          await sendOrderReceiptEmail({
-            order: serializedOrder,
-            customerEmail,
-            customerName:
-              fullOrder.shippingAddress?.fullName || fullOrder.user?.name,
-          });
-        } else {
-          console.error(
-            "Unable to send order receipt: order or customer email is missing",
-            { orderId }
-          );
-        }
+        await sendReceiptForPaidOrder(orderId, "eSewa");
       } catch (emailError) {
         console.error(
           `Order ${orderId} is confirmed, but its receipt email failed; payment response remains successful.`,

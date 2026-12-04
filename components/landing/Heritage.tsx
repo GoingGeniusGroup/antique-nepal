@@ -29,6 +29,7 @@ export default function Heritage() {
           src={paperTexture}
           alt="Paper texture background"
           fill
+          sizes="100vw"
           className="object-cover"
           priority
         />

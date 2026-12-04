@@ -10,8 +10,6 @@ import {
   ShoppingCart,
   Package,
   Users,
-  Sun,
-  Moon,
   LogOut,
   ChevronDown,
   Globe,
@@ -29,9 +27,7 @@ import {
 } from "lucide-react";
 import { Sidebar, SidebarBody } from "@/components/ui/sidebar";
 import { motion } from "framer-motion";
-import { useTheme } from "@/contexts/theme-context";
 import { useGeneralSettings } from "@/contexts/settings-context";
-import { Button } from "../ui/button";
 import { signOut, useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -44,9 +40,7 @@ import toast from "react-hot-toast";
  * - Collapsible sidebar with smooth animations
  * - Navigation links with active state highlighting
  * - Keyboard shortcut support (Ctrl/Cmd+B)
- * - Built-in dark/light mode toggle
  * - User avatar at bottom
- * - Responsive theme switching
  */
 
 type SubLink = {
@@ -73,6 +67,11 @@ const LINKS: NavLink[] = [
     href: "/admin/orders",
     label: "Orders",
     icon: <ShoppingCart className="text-white h-5 w-5 flex-shrink-0" />,
+  },
+  {
+    href: "/admin/coupons",
+    label: "Coupons",
+    icon: <Tag className="text-white h-5 w-5 flex-shrink-0" />,
   },
   {
     href: "/admin/categories",
@@ -228,7 +227,6 @@ export function AdminSidebar({
   const [open, setOpen] = useState(!collapsed);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [expandedLinks, setExpandedLinks] = useState<string[]>([]);
-  const { theme, toggleTheme, isReady } = useTheme();
   const { data: session } = useSession();
   const { general } = useGeneralSettings();
   // Auto-expand settings if on a settings subpage

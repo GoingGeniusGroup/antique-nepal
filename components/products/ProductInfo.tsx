@@ -4,6 +4,8 @@ import {
   Star,
   Heart,
   Share2,
+  Minus,
+  Plus,
   ShoppingCart,
   Truck,
   RotateCcw,
@@ -27,12 +29,11 @@ export interface ProductVariant {
   size?: string;
   images?: { url: string; altText?: string }[];
   inventory?: { quantity: number };
+  stockQuantity: number;
 }
 
 interface ProductInfoProps {
   product: Pick<Product, "id" | "name" | "description" | "price" | "reviews">;
-  quantity: number;
-  setQuantity: (qty: number) => void;
   isWishlisted: boolean;
   wishlistLoading: boolean;
   handleWishlistToggle: () => void;
@@ -40,6 +41,12 @@ interface ProductInfoProps {
   onAddToCartClick: () => void;
   isAddingToCart: boolean;
   variants: ProductVariant[];
+  selectedVariantId: string | null;
+  onVariantChange: (variantId: string) => void;
+  productStock: number;
+  variantsLoaded: boolean;
+  quantity: number;
+  onQuantityChange: (quantity: number) => void;
 }
 
 const calculateAverageRating = (reviews: ProductReview[]) => {
@@ -57,8 +64,17 @@ export const ProductInfo = ({
   onAddToCartClick,
   isAddingToCart,
   variants,
+  selectedVariantId,
+  onVariantChange,
+  productStock,
+  variantsLoaded,
+  quantity,
+  onQuantityChange,
 }: ProductInfoProps) => {
   const averageRating = calculateAverageRating(product.reviews);
+  const selectedVariant = variants.find((variant) => variant.id === selectedVariantId);
+  const availableStock = variants.length > 0 ? selectedVariant?.stockQuantity ?? 0 : productStock;
+  const isOutOfStock = variantsLoaded && availableStock <= 0;
 
   const handleShare = async () => {
     const shareData = {
@@ -98,10 +114,10 @@ export const ProductInfo = ({
 
         <div className="flex flex-wrap items-center gap-3 mb-6">
           <span className="text-3xl font-bold text-primary sm:text-4xl">
-            {formatNpr(Number(product.price))}
+            {formatNpr(Number(selectedVariant?.price ?? product.price))}
           </span>
-          <Badge variant="default" className="px-3 py-1">
-            In Stock
+          <Badge variant={isOutOfStock ? "destructive" : "default"} className="px-3 py-1">
+            {isOutOfStock ? "Out of Stock" : "In Stock"}
           </Badge>
         </div>
 
@@ -120,48 +136,83 @@ export const ProductInfo = ({
               Available Variants ({variants.length})
             </h2>
 
-            <details className="group">
-              <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground transition">
-                Show all variants
-              </summary>
-
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {variants.map((v) => (
-                  <div
-                    key={v.id}
-                    className="
-              border rounded-xl p-4 
-              hover:shadow-md transition-all duration-200 
-              flex items-center justify-between bg-card
-            "
+            <label htmlFor="product-variant" className="block text-sm font-medium">Choose a size or option</label>
+            <select id="product-variant" value={selectedVariantId ?? ""} onChange={(event) => onVariantChange(event.target.value)} className="mt-2 w-full rounded-md border bg-background px-3 py-2 text-sm" disabled={!variantsLoaded}>
+              {variants.map((variant) => {
+                const label =
+                  [variant.color, variant.size || variant.name]
+                    .filter(Boolean)
+                    .join(" / ") || variant.name;
+                return (
+                  <option
+                    key={variant.id}
+                    value={variant.id}
+                    disabled={variant.stockQuantity <= 0}
                   >
-                    <div className="space-y-1">
-                      <p className="font-medium text-foreground">
-                        {v.name || `${v.color ?? ""} ${v.size ?? ""}`}
-                      </p>
-
-                      {(v.color || v.size) && (
-                        <p className="text-sm text-muted-foreground">
-                          {v.color && <span>Color: {v.color}</span>}
-                          {v.color && v.size && <span> • </span>}
-                          {v.size && <span>Size: {v.size}</span>}
-                        </p>
-                      )}
-                    </div>
-
-                    {v.color && (
-                      <div
-                        className="w-6 h-6 rounded-full border shadow-sm"
-                        style={{ backgroundColor: v.color }}
-                      ></div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </details>
+                    {label}{" "}
+                    {variant.stockQuantity <= 0
+                      ? "(Out of Stock)"
+                      : `(${variant.stockQuantity} available)`}
+                  </option>
+                );
+              })}
+            </select>
           </div>
         </div>
       )}
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="product-quantity" className="mb-2 block text-sm font-medium">Quantity</label>
+          <div className="flex h-11 items-center rounded-md border bg-background">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Decrease quantity"
+              onClick={() => onQuantityChange(Math.max(1, quantity - 1))}
+              disabled={!variantsLoaded || isOutOfStock || quantity <= 1}
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+            <span
+              id="product-quantity"
+              className="min-w-8 text-center"
+              aria-live="polite"
+            >
+              {quantity}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Increase quantity"
+              onClick={() => onQuantityChange(Math.min(availableStock, quantity + 1))}
+              disabled={!variantsLoaded || isOutOfStock || quantity >= availableStock}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+        <Button
+          size="lg"
+          onClick={onAddToCartClick}
+          disabled={isAddingToCart || !variantsLoaded || isOutOfStock}
+          className="min-h-11 flex-1 text-white cursor-pointer bg-[#8F6948] hover:bg-[#76563b] duration-100 gap-2"
+        >
+          {isAddingToCart ? (
+            <>
+              <Spinner className="h-5 w-5" />
+              Adding...
+            </>
+          ) : (
+            <>
+              <ShoppingCart className="h-5 w-5" />
+              {isOutOfStock ? "Out of Stock" : "Add to Cart"}
+            </>
+          )}
+        </Button>
+      </div>
 
       <Separator />
 
@@ -169,25 +220,6 @@ export const ProductInfo = ({
         <div className="flex flex-wrap gap-3">
           {!isAdmin && (
             <>
-              <Button
-                size="lg"
-                onClick={onAddToCartClick}
-                disabled={isAddingToCart}
-                className="flex-1 text-white cursor-pointer bg-green-600 hover:bg-green-700 duration-100 gap-2"
-              >
-                {isAddingToCart ? (
-                  <>
-                    <Spinner className="h-5 w-5" />
-                    Adding...
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart className="h-5 w-5" />
-                    Add to Cart
-                  </>
-                )}
-              </Button>
-
               <Button
                 size="lg"
                 variant="outline"
@@ -226,7 +258,7 @@ export const ProductInfo = ({
               <Truck className="h-6 w-6 mx-auto text-primary" />
               <p className="text-xs font-medium">Free Shipping</p>
               <p className="text-xs text-muted-foreground">
-                On orders over {formatNpr(999)}
+                On orders over {formatNpr(3500)}
               </p>
             </div>
             <div className="space-y-2">

@@ -277,6 +277,20 @@ model Order {
   paymentStatus     PaymentStatus @default(PENDING)
   subtotal          Decimal       @db.Decimal(10, 2)
   shippingCost      Decimal       @db.Decimal(10, 2)
+  shippingFee       Decimal       @default(0) @db.Decimal(10, 2)
+  couponCode        String?
+  discountAmount    Decimal       @default(0) @db.Decimal(10, 2)
+  shippingProvince  String        @default("")
+  shippingDistrict  String        @default("")
+  shippingCity      String        @default("")
+  shippingStreet    String        @default("")
+  shippingWardLandmark   String        @default("")
+  shippingRecipientName  String        @default("")
+  shippingPhone          String        @default("")
+  stockDeductedAt   DateTime?
+  stockRestoredAt   DateTime?
+  receiptEmailSentAt    DateTime?
+  receiptEmailSendingAt DateTime?
   tax               Decimal       @db.Decimal(10, 2)
   total             Decimal       @db.Decimal(10, 2)
   currency          String        @default("NPR")
@@ -331,6 +345,7 @@ model Address {
   addressLine1   String
   addressLine2   String?
   city           String
+  district       String?
   state          String
   postalCode     String
   country        String      @default("Nepal")
@@ -349,6 +364,7 @@ model Payment {
   id              String        @id @default(cuid())
   orderId         String
   stripePaymentId String?       @unique
+  khaltiPidx      String?
   amount          Decimal       @db.Decimal(10, 2)
   currency        String        @default("NPR")
   status          PaymentStatus
@@ -361,7 +377,26 @@ model Payment {
 
   @@index([orderId])
   @@index([stripePaymentId])
+  @@index([khaltiPidx])
   @@map("payments")
+}
+
+model Coupon {
+  id                String             @id @default(cuid())
+  code              String             @unique
+  discountType      CouponDiscountType
+  discountValue     Decimal            @db.Decimal(10, 2)
+  minOrderAmount    Decimal            @default(0) @db.Decimal(10, 2)
+  maxDiscountAmount Decimal?           @db.Decimal(10, 2)
+  expiresAt         DateTime?
+  maxUses           Int?
+  usedCount         Int                @default(0)
+  isActive          Boolean            @default(true)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([isActive])
+  @@map("coupons")
 }
 
 model Review {
@@ -563,6 +598,11 @@ enum AddressType {
   SHIPPING
   BILLING
   BOTH
+}
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED
 }
 
 enum ReviewStatus {

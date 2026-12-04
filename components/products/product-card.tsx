@@ -3,6 +3,7 @@ import Image from "next/image";
 import type React from "react";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Heart, ShoppingCart } from "lucide-react";
 import { cn, formatNpr } from "@/lib/utils";
 import {
@@ -35,6 +36,7 @@ export function ProductCard({
   wishlistLoaded,
   productVariants,
 }: ProductCardProps) {
+  const router = useRouter();
   const { theme, isReady } = useTheme();
   const isDark = isReady && theme === "dark";
   const productImage =
@@ -131,6 +133,12 @@ export function ProductCard({
         }),
       });
 
+      if (res.status === 401) {
+        toast.error("Your session expired. Please sign in again.");
+        router.push("/login");
+        return;
+      }
+
       if (!res.ok) {
         throw new Error("Failed to add to cart");
       }
@@ -168,6 +176,7 @@ export function ProductCard({
               src={productImage}
               alt={product.name}
               fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
               className="object-cover group-hover:scale-105 transition-transform duration-300"
             />
 

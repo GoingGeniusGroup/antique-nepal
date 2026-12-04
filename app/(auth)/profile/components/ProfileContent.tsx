@@ -14,6 +14,7 @@ import type {
   OrderItem,
   ProductVariant,
   ProductImage,
+  Payment,
 } from "@prisma/client";
 
 import { Button } from "@/components/ui/button";
@@ -53,16 +54,67 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
-// Define the type for the user with relations
-export type UserWithRelations = PrismaUser & {
-  orders?: (Order & {
-    items: (OrderItem & {
-      product: { images: ProductImage[] };
-      productVariant: Pick<ProductVariant, "color" | "size"> | null;
-    })[];
-    payments?: { paymentMethod: string; status: string }[];
-  })[];
-  addresses?: Address[];
+type SerializableAddress = Omit<Address, "createdAt" | "updatedAt"> & {
+  createdAt: string;
+  updatedAt: string;
+};
+
+type SerializableProductImage = Omit<ProductImage, "createdAt"> & {
+  createdAt: string;
+};
+
+type SerializableOrderItem = Omit<
+  OrderItem,
+  "price" | "total" | "createdAt"
+> & {
+  price: number;
+  total: number;
+  createdAt: string;
+  product: { images: SerializableProductImage[] };
+  productVariant: Pick<ProductVariant, "color" | "size"> | null;
+};
+
+type SerializableOrder = Omit<
+  Order,
+  | "subtotal"
+  | "shippingCost"
+  | "shippingFee"
+  | "discountAmount"
+  | "tax"
+  | "total"
+  | "createdAt"
+  | "updatedAt"
+  | "stockDeductedAt"
+  | "stockRestoredAt"
+  | "receiptEmailSentAt"
+  | "receiptEmailSendingAt"
+> & {
+  subtotal: number;
+  shippingCost: number;
+  shippingFee: number;
+  discountAmount: number;
+  tax: number;
+  total: number;
+  createdAt: string;
+  updatedAt: string;
+  stockDeductedAt: string | null;
+  stockRestoredAt: string | null;
+  receiptEmailSentAt: string | null;
+  receiptEmailSendingAt: string | null;
+  items: SerializableOrderItem[];
+  payments: Pick<Payment, "paymentMethod" | "status">[];
+};
+
+export type UserWithRelations = Omit<
+  PrismaUser,
+  "createdAt" | "updatedAt" | "emailVerified" | "verificationExpiry"
+> & {
+  createdAt: string;
+  updatedAt: string;
+  emailVerified: string | null;
+  verificationExpiry: string | null;
+  orders: SerializableOrder[];
+  addresses: SerializableAddress[];
 };
 
 type ProfileContentProps = {

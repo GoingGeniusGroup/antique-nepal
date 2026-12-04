@@ -57,25 +57,44 @@ export async function getUserOrders() {
       orderBy: { createdAt: "desc" },
     });
 
-    // Convert Decimal to string for JSON serialization
-    const ordersWithStringValues = orders.map((order) => ({
+    const serializedOrders = orders.map((order) => ({
       ...order,
-      subtotal: order.subtotal.toString(),
-      shippingCost: order.shippingCost.toString(),
-      tax: order.tax.toString(),
-      total: order.total.toString(),
+      createdAt: order.createdAt.toISOString(),
+      updatedAt: order.updatedAt.toISOString(),
+      stockDeductedAt: order.stockDeductedAt?.toISOString() ?? null,
+      stockRestoredAt: order.stockRestoredAt?.toISOString() ?? null,
+      receiptEmailSentAt: order.receiptEmailSentAt?.toISOString() ?? null,
+      receiptEmailSendingAt: order.receiptEmailSendingAt?.toISOString() ?? null,
+      subtotal: Number(order.subtotal),
+      shippingCost: Number(order.shippingCost),
+      shippingFee: Number(order.shippingFee),
+      discountAmount: Number(order.discountAmount),
+      tax: Number(order.tax),
+      total: Number(order.total),
+      shippingRecipientName: order.shippingRecipientName,
+      shippingPhone: order.shippingPhone,
+      shippingProvince: order.shippingProvince,
+      shippingDistrict: order.shippingDistrict,
+      shippingCity: order.shippingCity,
+      shippingStreet: order.shippingStreet,
+      shippingWardLandmark: order.shippingWardLandmark,
+      shippingAddress: {
+        ...order.shippingAddress,
+        createdAt: order.shippingAddress.createdAt.toISOString(),
+        updatedAt: order.shippingAddress.updatedAt.toISOString(),
+      },
       items: order.items.map((item) => ({
         ...item,
-        price: item.price.toString(),
-        total: item.total.toString(),
+        price: Number(item.price),
+        total: Number(item.total),
       })),
       payments: order.payments.map((payment) => ({
         ...payment,
-        amount: payment.amount.toString(),
+        amount: Number(payment.amount),
       })),
     }));
 
-    return { success: true, orders: ordersWithStringValues };
+    return { success: true, orders: serializedOrders };
   } catch (error) {
     console.error("Get user orders error:", error);
     return { success: false, error: "Failed to get orders" };

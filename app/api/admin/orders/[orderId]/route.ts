@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { sendReceiptForPaidOrder } from "@/lib/order-receipt";
 
 /**
  * GET /api/admin/orders/[orderId] - Get order details
@@ -132,6 +133,35 @@ export async function PUT(
         updatedAt: true,
       },
     });
+
+    if (
+      (paymentStatus === "PAID" || status === "CONFIRMED") &&
+      order.status === "CONFIRMED" &&
+      order.paymentStatus === "PAID"
+    ) {
+      const paidPayment = await prisma.payment.findFirst({
+        where: {
+          orderId: order.id,
+          status: "PAID",
+          paymentMethod: { not: null },
+        },
+        select: { paymentMethod: true },
+      });
+      if (paidPayment?.paymentMethod) {
+        try {
+          await sendReceiptForPaidOrder(order.id, paidPayment.paymentMethod);
+        } catch (error) {
+          console.error(
+            `Order ${order.id} is confirmed, but its receipt email failed.`,
+            error
+          );
+        }
+      } else {
+        console.error(
+          `Order ${order.id} was marked paid/confirmed without a paid payment record; receipt was not sent.`
+        );
+      }
+    }
 
     return NextResponse.json({
       success: true,

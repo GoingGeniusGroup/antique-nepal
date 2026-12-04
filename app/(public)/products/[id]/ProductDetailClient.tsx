@@ -10,7 +10,6 @@ import { ProductInfo } from "@/components/products/ProductInfo";
 import { ProductTabs } from "@/components/products/ProductTabs";
 import { ProductGrid } from "@/components/products/product-grid";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { VariantModal } from "@/components/products/variant-modal";
 import toast from "react-hot-toast";
 import type { Product } from "@/lib/product";
 import {
@@ -30,6 +29,7 @@ interface ProductVariant {
   price?: number;
   color?: string;
   size?: string;
+  stockQuantity: number;
 }
 
 const ProductDetailClient = ({
@@ -46,8 +46,8 @@ const ProductDetailClient = ({
   const [product, setProduct] = useState(initialProduct);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
-  const [showVariantModal, setShowVariantModal] = useState(false);
   const [productVariants, setProductVariants] = useState<ProductVariant[]>([]);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [variantsLoaded, setVariantsLoaded] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
 
@@ -95,6 +95,9 @@ const ProductDetailClient = ({
 
         const data: { variants: ProductVariant[] } = await res.json();
         setProductVariants(data.variants);
+        setSelectedVariantId((current) => current && data.variants.some((variant) => variant.id === current)
+          ? current
+          : data.variants.find((variant) => variant.stockQuantity > 0)?.id ?? data.variants[0]?.id ?? null);
         setVariantsLoaded(true);
       } catch (err) {
         console.error("Failed to fetch variants", err);
@@ -194,21 +197,16 @@ const ProductDetailClient = ({
       return;
     }
 
-    if (isAdmin) {
-      toast.error("Admin users cannot add to cart.");
-      return;
-    }
-
     if (!variantsLoaded) {
       toast.error("Product options are still loading. Please try again.");
       return;
     }
 
-    if (productVariants.length > 0) {
-      setShowVariantModal(true);
-    } else {
-      void handleAddToCart(null, quantity);
+    if (productVariants.length > 0 && !selectedVariantId) {
+      toast.error("Please select an available product option.");
+      return;
     }
+    void handleAddToCart(selectedVariantId, quantity);
   };
 
   const handleAddToCart = async (variantId: string | null, qty: number) => {
@@ -311,7 +309,6 @@ const ProductDetailClient = ({
             <ProductInfo
               product={product}
               quantity={quantity}
-              setQuantity={setQuantity}
               isWishlisted={isWishlisted}
               wishlistLoading={wishlistLoading}
               handleWishlistToggle={handleWishlistToggle}
@@ -319,6 +316,14 @@ const ProductDetailClient = ({
               onAddToCartClick={handleAddToCartClick}
               isAddingToCart={isAddingToCart}
               variants={productVariants}
+              selectedVariantId={selectedVariantId}
+              onVariantChange={(variantId) => {
+                setSelectedVariantId(variantId);
+                setQuantity(1);
+              }}
+              productStock={product.stockQuantity ?? 0}
+              variantsLoaded={variantsLoaded}
+              onQuantityChange={setQuantity}
             />
           </div>
 
@@ -370,14 +375,6 @@ const ProductDetailClient = ({
         variant="destructive"
       />
 
-      <VariantModal
-        isOpen={showVariantModal}
-        onClose={() => setShowVariantModal(false)}
-        productName={product.name}
-        variants={productVariants}
-        basePrice={product.price}
-        onAddToCart={handleAddToCart}
-      />
     </div>
   );
 };
