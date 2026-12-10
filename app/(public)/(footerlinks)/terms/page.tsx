@@ -1,9 +1,6 @@
 "use client";
 
-import Image from "next/image";
-
 import { FileText } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function TermsPage() {
   const terms = [
@@ -15,7 +12,7 @@ export default function TermsPage() {
     {
       title: "Use of Service",
       content:
-        "Our service allows you to browse and purchase dresses, co-ord sets, outerwear, and other clothing, create an account to track orders and save preferences, and access information about our products. You agree not to misuse our services or help anyone else do so.",
+        "Our service allows you to browse and purchase Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags, create an account to track orders and save preferences, and access information about our products. You agree not to misuse our services or help anyone else do so.",
     },
     {
       title: "Intellectual Property",
@@ -43,16 +40,10 @@ export default function TermsPage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-              priority
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

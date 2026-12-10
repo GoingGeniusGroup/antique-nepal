@@ -4,12 +4,16 @@ import prisma from "@/lib/prisma";
 import { updateImageSchema } from "@/app/validations/product/image/image-schema";
 import { deleteUploadcareFile } from "@/lib/uploadCare";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 // UPDATE IMAGE
 export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { params } = await context;
   const { id } = await params;
   console.log("Id:", id);
@@ -57,6 +61,9 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { params } = await context;
   const { id } = await params;
 

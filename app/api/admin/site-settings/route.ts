@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { revalidateTag, unstable_cache } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 type SettingsPayload = {
   general?: { siteName?: string; logo?: string };
@@ -72,11 +73,17 @@ const getSiteSettings = unstable_cache(
 );
 
 export async function GET() {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const settings = await getSiteSettings();
   return NextResponse.json(settings);
 }
 
 export async function PATCH(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const body = (await req.json()) as SettingsPayload;
   const ops = [] as any[];
   for (const key of KEYS) {

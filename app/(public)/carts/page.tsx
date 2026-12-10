@@ -183,7 +183,7 @@ const Cart = ({ userId }: { userId: string }) => {
 
       // Revalidate in background
       mutate();
-    } catch (error) {
+    } catch {
       // Rollback if failed
       toast.error("Failed to remove item.");
       mutate(previousData, false);
@@ -229,8 +229,8 @@ const Cart = ({ userId }: { userId: string }) => {
                   Your cart is empty
                 </h2>
                 <p className="text-muted-foreground mb-8 max-w-md mx-auto">
-                  Find dresses, coordinated sets, and modern layers that make
-                  everyday styling feel effortless.
+                  Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and
+                  Hand Bags at Alena Collection.
                 </p>
                 <Button asChild size="lg">
                   <Link href="/products">Browse Products</Link>

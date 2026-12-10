@@ -4,91 +4,81 @@ import prisma from "@/lib/prisma";
 import ProfileView from "./components/ProfileView";
 import type { UserWithRelations } from "./components/ProfileContent";
 
-export default async function ProfilePage() {
+const ORDERS_PER_PAGE = 5;
+
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const session = await auth();
 
   if (!session?.user?.id) {
     redirect("/login");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    include: {
-      orders: {
-        include: {
-          items: {
-            include: {
-              product: {
-                include: {
-                  images: true,
-                },
-              },
-              productVariant: {
-                select: { color: true, size: true },
-              },
-            },
-          },
-          payments: {
-            select: {
-              paymentMethod: true,
-              status: true,
-            },
-            take: 1,
-          },
-        },
-        orderBy: { createdAt: "desc" },
+  const requestedPage = (await searchParams).page;
+  const parsedPage = Number.parseInt(
+    Array.isArray(requestedPage)
+      ? requestedPage[0] ?? "1"
+      : requestedPage ?? "1",
+    10
+  );
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const [user, orderCount] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        image: true,
+        createdAt: true,
+        addresses: true,
       },
-      addresses: true,
-    },
-  });
+    }),
+    prisma.order.count({ where: { userId: session.user.id } }),
+  ]);
 
   if (!user) redirect("/login");
+
+  const totalPages = Math.ceil(orderCount / ORDERS_PER_PAGE);
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const orders = await prisma.order.findMany({
+    where: { userId: session.user.id },
+    orderBy: { createdAt: "desc" },
+    skip: (currentPage - 1) * ORDERS_PER_PAGE,
+    take: ORDERS_PER_PAGE,
+    select: {
+      id: true,
+      orderNumber: true,
+      status: true,
+      total: true,
+      createdAt: true,
+      payments: {
+        select: { paymentMethod: true, status: true },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+      },
+    },
+  });
 
   const serializableUser: UserWithRelations = {
     ...user,
     createdAt: user.createdAt.toISOString(),
-    updatedAt: user.updatedAt.toISOString(),
-    emailVerified: user.emailVerified ? user.emailVerified.toISOString() : null,
-    verificationExpiry: user.verificationExpiry?.toISOString() ?? null,
-    orders: user.orders.map((order) => ({
+    orders: orders.map((order) => ({
       ...order,
       createdAt: order.createdAt.toISOString(),
-      updatedAt: order.updatedAt.toISOString(),
-      subtotal: Number(order.subtotal),
-      shippingCost: Number(order.shippingCost),
-      shippingFee: Number(order.shippingFee),
-      discountAmount: Number(order.discountAmount),
-      tax: Number(order.tax),
       total: Number(order.total),
-      stockDeductedAt: order.stockDeductedAt?.toISOString() ?? null,
-      stockRestoredAt: order.stockRestoredAt?.toISOString() ?? null,
-      receiptEmailSentAt: order.receiptEmailSentAt?.toISOString() ?? null,
-      receiptEmailSendingAt: order.receiptEmailSendingAt?.toISOString() ?? null,
-      shippingRecipientName: order.shippingRecipientName,
-      shippingPhone: order.shippingPhone,
-      shippingProvince: order.shippingProvince,
-      shippingDistrict: order.shippingDistrict,
-      shippingCity: order.shippingCity,
-      shippingStreet: order.shippingStreet,
-      shippingWardLandmark: order.shippingWardLandmark,
-      items: order.items.map((item) => ({
-        ...item,
-        createdAt: item.createdAt.toISOString(),
-        price: Number(item.price),
-        total: Number(item.total),
-        product: {
-          images: item.product.images.map((image) => ({
-            ...image,
-            createdAt: image.createdAt.toISOString(),
-          })),
-        },
-        productVariant: item.productVariant,
-      })),
       payments: order.payments.map((payment) => ({
         paymentMethod: payment.paymentMethod,
         status: payment.status,
       })),
     })),
+    orderCount,
+    orderPage: currentPage,
     addresses: user.addresses.map((address) => ({
       ...address,
       createdAt: address.createdAt.toISOString(),

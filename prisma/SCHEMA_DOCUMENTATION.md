@@ -225,12 +225,14 @@ model VerificationToken {
 enum Role {
   CUSTOMER
   ADMIN
+  DELIVERY
 }
 ```
 
 **Access Control:**
 - **CUSTOMER:** Can browse, purchase, review products
 - **ADMIN:** Can manage products, orders, view analytics
+- **DELIVERY:** Can access assigned deliveries and record COD cash collection
 
 **Checking Roles in Code:**
 ```typescript
@@ -339,6 +341,7 @@ model Product {
   shortDescription String?
   sku              String            @unique
   price            Decimal           @db.Decimal(10, 2)
+  costPrice        Decimal?          @db.Decimal(10, 2)
   isFeatured       Boolean           @default(false)
   metaTitle        String?
   metaDescription  String?
@@ -349,6 +352,7 @@ model Product {
 **Important Fields:**
 - `sku`: Stock Keeping Unit - unique product identifier
 - `price`: Base price (variants can override this)
+- `costPrice`: Optional unit purchase cost used for gross-profit tracking
 - `isFeatured`: Show on homepage/promotional sections
 - `metaTitle/metaDescription`: SEO optimization
 
@@ -378,6 +382,7 @@ model ProductVariant {
   sku          String         @unique
   name         String
   price        Decimal?       @db.Decimal(10, 2)
+  costPrice    Decimal?       @db.Decimal(10, 2)
   color        String?
   size         String?
   weight       Decimal?       @db.Decimal(8, 2)
@@ -398,6 +403,8 @@ Product: "Classic T-Shirt" (base price: $20)
 **Why Nullable Price?**
 - If null, use Product.price
 - If set, override with variant-specific price
+
+**Cost Price:** If a variant cost is null, checkout snapshots the product-level cost; if both are null, that order item is excluded from profit and margin calculations.
 
 **Each Variant Has:**
 - Own SKU (for tracking)
@@ -641,10 +648,20 @@ model Order {
   currency          String        @default("NPR")
   shippingAddressId String
   billingAddressId  String
+  deliveryPersonId  String?
+  deliveredAt       DateTime?
+  codCollectedById  String?
+  codCollectedAt    DateTime?
+  deliveryPerson    User?         @relation("AssignedDeliveries", fields: [deliveryPersonId], references: [id])
+  codCollectedBy    User?         @relation("CodCollectedOrders", fields: [codCollectedById], references: [id])
   trackingNumber    String?
   // ...
 }
 ```
+
+Delivery assignment and COD collection fields are nullable so existing orders
+remain valid. `deliveredAt` records completion time; `codCollectedById` and
+`codCollectedAt` audit who confirmed cash receipt and when.
 
 **Order Lifecycle:**
 ```
@@ -692,6 +709,7 @@ model OrderItem {
   sku              String
   quantity         Int
   price            Decimal
+  costPrice        Decimal?
   total            Decimal
   // ...
 }
@@ -707,6 +725,7 @@ model OrderItem {
 - `variantName`: Variant details at time of purchase
 - `sku`: For warehouse/fulfillment
 - `price`: Price paid per unit
+- `costPrice`: Unit cost snapshotted at purchase time; null legacy costs are excluded from profit calculations
 - `total`: price × quantity
 
 ---

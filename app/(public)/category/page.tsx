@@ -1,18 +1,15 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
-import { useEffect, useState } from "react";
 import { orderCategories } from "@/data/category-options";
+import { getActiveStorefrontCategories } from "@/lib/storefront-categories";
 interface Category {
   id: string;
   name: string;
   slug: string;
-  description?: string;
-  image?: string;
+  description?: string | null;
+  image?: string | null;
   color?: string;
   count?: number;
 }
@@ -22,8 +19,7 @@ const pageData = {
   hero: {
     title: "Our Collections",
     subtitle:
-      "Explore chic dresses, coordinated sets, modern outerwear, and versatile wardrobe essentials.",
-    background: paperTexture,
+      "Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection.",
   },
   whyChoose: [
     {
@@ -47,30 +43,18 @@ const pageData = {
   ],
 };
 
-const CategoriesPage = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
+const CategoriesPage = async () => {
+  const categories: Category[] = await getActiveStorefrontCategories();
   const orderedCategories = orderCategories(categories);
-
-  useEffect(() => {
-    fetch("/api/categories")
-      .then((res) => res.json())
-      .then(setCategories)
-      .catch(console.error);
-  }, []);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-30">
-          <Image
-            src={pageData.hero.background}
-            alt="Background texture"
-            fill
-            sizes="100vw"
-            className="object-cover"
-          />
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+        />
         <div className="container px-4 relative z-10 mx-auto text-center max-w-3xl space-y-6">
           <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl text-foreground tracking-tight">
             {pageData.hero.title}
@@ -83,15 +67,10 @@ const CategoriesPage = () => {
 
       {/* Categories Grid */}
       <section className="py-20 relative">
-        <div className="absolute inset-0 opacity-20">
-          <Image
-            src={pageData.hero.background}
-            alt="Background texture"
-            fill
-            sizes="100vw"
-            className="object-cover"
-          />
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+        />
         <div className="container px-4 relative z-10 mx-auto max-w-6xl grid grid-cols-1 md:grid-cols-2 gap-8">
           {orderedCategories.map((category) => (
             <Link

@@ -1,9 +1,6 @@
 "use client";
 
-import Image from "next/image";
-
 import { Cookie } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function CookiesPage() {
   return (
@@ -12,16 +9,10 @@ export default function CookiesPage() {
         {/* Hero Section */}
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-              priority
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">
@@ -140,10 +131,10 @@ export default function CookiesPage() {
                     If you have questions about our use of cookies, please
                     contact us at{" "}
                     <a
-                      href="mailto:hello@alenacollection.com"
+                      href="mailto:alenakmaharjan999@gmail.com"
                       className="text-primary underline"
                     >
-                      hello@alenacollection.com
+                      alenakmaharjan999@gmail.com
                     </a>
                     .
                   </p>

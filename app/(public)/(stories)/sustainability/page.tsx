@@ -3,7 +3,6 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Leaf, Droplets, Recycle, Sun, TreePine, Wind } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 import { ReactNode } from "react";
 
 // Framer Motion imports
@@ -83,7 +82,6 @@ const numberVariants: Variants = {
 // Animated components
 const AnimatedBadge = motion(Badge);
 const AnimatedCard = motion(Card);
-const AnimatedImage = motion(Image);
 
 // Reusable animated section component
 
@@ -129,19 +127,11 @@ const SustainabilityPage = () => {
         className="relative pt-32 pb-20 overflow-hidden"
       >
         <motion.div
-          className="absolute inset-0 opacity-5"
+          className="absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
           initial={{ opacity: 0 }}
           animate={{ opacity: 0.05 }}
           transition={{ duration: 1.5 }}
-        >
-          <Image
-            src={paperTexture}
-            alt=""
-            className="object-cover"
-            fill
-            sizes="100vw"
-          />
-        </motion.div>
+        />
 
         <div className="container relative">
           <motion.div
@@ -233,8 +223,8 @@ const SustainabilityPage = () => {
                   Made to Mix
                 </h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  Pair coordinated sets, dresses, and layers to create looks
-                  that feel polished and personal.
+                  Pair Kurthi Sets and Cord Sets with Sweaters and Hand Bags to
+                  create looks that feel polished and personal.
                 </p>
               </AnimatedCard>
 
@@ -308,8 +298,8 @@ const SustainabilityPage = () => {
                 className="relative aspect-video rounded-lg overflow-hidden shadow-elegant"
               >
                 <Image
-                  src={paperTexture}
-                  alt="Alena Collection design texture"
+                  src="/images/products/cordset-01.jpg"
+                  alt="Cord Set from Alena Collection"
                   className="object-cover"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
@@ -391,13 +381,14 @@ const SustainabilityPage = () => {
 
             <motion.div
               variants={containerVariants}
-              className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8 text-center"
+              className="grid sm:grid-cols-2 lg:grid-cols-5 gap-8 text-center"
             >
               {[
-                { number: "01", text: "Dresses & Sets" },
-                { number: "02", text: "Everyday Essentials" },
-                { number: "03", text: "Statement Layers" },
-                { number: "04", text: "Finishing Details" },
+                { number: "01", text: "Kurthi Tops" },
+                { number: "02", text: "Kurthi Set" },
+                { number: "03", text: "Cord Set" },
+                { number: "04", text: "Sweater" },
+                { number: "05", text: "Hand Bags" },
               ].map((item, index) => (
                 <motion.div
                   key={index}
@@ -430,8 +421,8 @@ const SustainabilityPage = () => {
               variants={itemVariants}
               className="text-lg text-muted-foreground"
             >
-              Find a considered edit of modern womenswear, curated for the way
-              you want to feel.
+              Find a considered edit of Kurthi Tops, Kurthi Sets, Cord Sets,
+              Sweaters, and Hand Bags, curated for the way you want to feel.
             </motion.p>
 
             <motion.div
@@ -439,11 +430,12 @@ const SustainabilityPage = () => {
               className="flex flex-wrap justify-center gap-6 pt-8"
             >
               {[
-                "Dresses",
-                "Co-ord Sets",
-                "Outerwear",
-                "Wardrobe Essentials",
-              ].map((cert, index) => (
+                "Kurthi Tops",
+                "Kurthi Set",
+                "Cord Set",
+                "Sweater",
+                "Hand Bags",
+              ].map((cert) => (
                 <motion.div
                   key={cert}
                   variants={itemVariants}

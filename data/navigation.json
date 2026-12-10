@@ -2,36 +2,43 @@
   "brand": {
     "name": "Alena Collection",
     "tagline": "EFFORTLESS STYLE, THOUGHTFULLY CURATED",
-    "description": "Discover modern womenswear, from versatile dresses and coordinated sets to statement outerwear."
+    "description": "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection."
   },
   "categories": [
     {
       "id": 1,
-      "name": "Dresses",
-      "href": "/category",
-      "description": "Effortless styles for every occasion",
-      "image": "/product_placeholder.jpeg"
+      "name": "Kurthi Tops",
+      "href": "/category/tops",
+      "description": "Easy-to-style kurthi tops for everyday wear",
+      "image": "/images/products/kurthino7.jpg"
     },
     {
       "id": 2,
-      "name": "Co-ord Sets",
-      "href": "/category",
-      "description": "Polished matching looks",
-      "image": "/product_placeholder.jpeg"
+      "name": "Kurthi Set",
+      "href": "/category/kurthi-set",
+      "description": "Coordinated kurthi sets for polished occasion looks",
+      "image": "/images/products/kurthaset-8.jpg"
     },
     {
       "id": 3,
-      "name": "Outerwear",
-      "href": "/category",
-      "description": "Modern layers for every season",
-      "image": "/product_placeholder.jpeg"
+      "name": "Cord Set",
+      "href": "/category/cord-set",
+      "description": "Easy-to-style cord sets for a put-together look",
+      "image": "/images/products/cordset-01.jpg"
     },
     {
       "id": 4,
-      "name": "Tops",
-      "href": "/category",
-      "description": "Easy-to-style wardrobe essentials",
-      "image": "/product_placeholder.jpeg"
+      "name": "Sweater",
+      "href": "/category/sweater",
+      "description": "Comfortable sweaters for cooler days",
+      "image": "/images/products/sweater1.jpg"
+    },
+    {
+      "id": 5,
+      "name": "Hand Bags",
+      "href": "/category/hand-bags",
+      "description": "Hand bags to finish everyday and occasion looks",
+      "image": "/images/products/handbag4.jpg"
     }
   ],
   "stories": [

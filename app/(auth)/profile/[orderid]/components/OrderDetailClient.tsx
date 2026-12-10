@@ -1,10 +1,18 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -17,14 +25,15 @@ import {
   Truck,
   Clock,
   ArrowLeft,
+  LoaderCircle,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import type { SerializableOrder } from "../types";
+import PDFDownloader from "./PDFDownloader";
 
 type OrderDetailClientProps = {
   order: SerializableOrder;
 };
-
-const PDFDownloader = dynamic(() => import("./PDFDownloader"), { ssr: false });
 
 const getStatusBadge = (status: string) => {
   switch (status) {
@@ -88,6 +97,46 @@ const getStatusIcon = (status: string) => {
 
 // This component will receive the order data as props
 export default function OrderDetailClient({ order }: OrderDetailClientProps) {
+  const [displayOrder, setDisplayOrder] = useState(order);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
+
+  const cancelOrder = async () => {
+    if (isCancelling) return;
+
+    setIsCancelling(true);
+    try {
+      const response = await fetch(
+        `/api/orders/${displayOrder.id}/cancel`,
+        { method: "POST" }
+      );
+      const result: unknown = await response.json();
+
+      if (!response.ok) {
+        const message =
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          typeof result.error === "string"
+            ? result.error
+            : "Failed to cancel order.";
+        toast.error(message);
+        return;
+      }
+
+      setDisplayOrder((currentOrder) => ({
+        ...currentOrder,
+        status: "CANCELLED",
+      }));
+      setCancelDialogOpen(false);
+      toast.success("Order canceled successfully.");
+    } catch {
+      toast.error("Failed to cancel order. Please try again.");
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-subtle">
       <section className="pt-32 pb-20 px-4">
@@ -99,8 +148,53 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                 Back to Profile
               </Link>
             </Button>
-            <PDFDownloader order={order} />
+            <div className="flex items-center gap-2">
+              <PDFDownloader order={displayOrder} />
+              {displayOrder.status === "PENDING" && (
+                <Button
+                  variant="destructive"
+                  onClick={() => setCancelDialogOpen(true)}
+                >
+                  Cancel Order
+                </Button>
+              )}
+            </div>
           </div>
+          <Dialog
+            open={cancelDialogOpen}
+            onOpenChange={(open) => {
+              if (!isCancelling) setCancelDialogOpen(open);
+            }}
+          >
+            <DialogContent showCloseButton={!isCancelling}>
+              <DialogHeader>
+                <DialogTitle>Cancel this order?</DialogTitle>
+                <DialogDescription>
+                  Confirm cancellation of order {displayOrder.orderNumber} for
+                  NPR {Number(displayOrder.total).toLocaleString()}.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  disabled={isCancelling}
+                  onClick={() => setCancelDialogOpen(false)}
+                >
+                  Keep Order
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={isCancelling}
+                  onClick={cancelOrder}
+                >
+                  {isCancelling && (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                  )}
+                  {isCancelling ? "Cancelling..." : "Confirm Cancellation"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <div>
             <h2 className="font-cinzel text-3xl font-bold mb-4">
               Your Order Detail
@@ -113,16 +207,16 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div>
                     <h1 className="text-3xl font-bold mb-3">
-                      {order.orderNumber}
+                      {displayOrder.orderNumber}
                     </h1>
                     <div className="flex items-center gap-4 mb-4">
                       <div className="flex items-center gap-2">
-                        {getStatusIcon(order.status)}
-                        {getStatusBadge(order.status)}
+                        {getStatusIcon(displayOrder.status)}
+                        {getStatusBadge(displayOrder.status)}
                       </div>
                       <span className="text-muted-foreground flex items-center gap-2">
                         <Calendar className="w-4 h-4" />
-                        {new Date(order.createdAt).toLocaleDateString("en-US", {
+                        {new Date(displayOrder.createdAt).toLocaleDateString("en-US", {
                           year: "numeric",
                           month: "long",
                           day: "numeric",
@@ -135,7 +229,7 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                       Order Total
                     </p>
                     <p className="text-4xl font-bold text-primary">
-                      NPR {Number(order.total).toLocaleString()}
+                      NPR {Number(displayOrder.total).toLocaleString()}
                     </p>
                   </div>
                 </div>
@@ -147,7 +241,7 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
               <CardContent className="p-8">
                 <h2 className="font-semibold text-2xl mb-6">Items Ordered</h2>
                 <div className="space-y-4">
-                  {order.items.map((item) => (
+                  {displayOrder.items.map((item) => (
                     <div
                       key={item.id}
                       className="flex gap-6 p-6 rounded-lg bg-accent/50 border border-border/50 hover:shadow-soft transition-all"
@@ -213,26 +307,26 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                     </div>
                     <div className="space-y-2">
                       <p className="font-semibold text-lg">
-                        {order.shippingAddress.fullName}
+                        {displayOrder.shippingAddress.fullName}
                       </p>
                       <p className="text-muted-foreground">
-                        {order.shippingAddress.addressLine1}
+                        {displayOrder.shippingAddress.addressLine1}
                       </p>
-                      {order.shippingAddress.addressLine2 && (
+                      {displayOrder.shippingAddress.addressLine2 && (
                         <p className="text-muted-foreground">
-                          {order.shippingAddress.addressLine2}
+                          {displayOrder.shippingAddress.addressLine2}
                         </p>
                       )}
                       <p className="text-muted-foreground">
-                        {order.shippingAddress.city},{" "}
-                        {order.shippingAddress.postalCode}
+                        {displayOrder.shippingAddress.city},{" "}
+                        {displayOrder.shippingAddress.postalCode}
                       </p>
                       <p className="text-muted-foreground">
-                        {order.shippingAddress.country}
+                        {displayOrder.shippingAddress.country}
                       </p>
                       <p className="text-muted-foreground flex items-center gap-2 pt-2">
                         <Phone className="w-4 h-4" />
-                        {order.shippingAddress.phone}
+                        {displayOrder.shippingAddress.phone}
                       </p>
                     </div>
                   </div>
@@ -247,26 +341,26 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                     <div className="flex justify-between text-lg">
                       <span className="text-muted-foreground">Subtotal</span>
                       <span className="font-semibold">
-                        NPR {Number(order.subtotal).toLocaleString()}
+                        NPR {Number(displayOrder.subtotal).toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between text-lg">
                       <span className="text-muted-foreground">Shipping</span>
                       <span className="font-semibold">
-                        NPR {Number(order.shippingCost).toLocaleString()}
+                        NPR {Number(displayOrder.shippingCost).toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between text-lg">
                       <span className="text-muted-foreground">Tax</span>
                       <span className="font-semibold">
-                        NPR {Number(order.tax).toLocaleString()}
+                        NPR {Number(displayOrder.tax).toLocaleString()}
                       </span>
                     </div>
                     <Separator className="my-4" />
                     <div className="flex justify-between text-2xl pt-2">
                       <span className="font-bold">Total</span>
                       <span className="font-bold text-primary">
-                        NPR {Number(order.total).toLocaleString()}
+                        NPR {Number(displayOrder.total).toLocaleString()}
                       </span>
                     </div>
                   </div>

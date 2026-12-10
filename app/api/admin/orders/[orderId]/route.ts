@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
+import { OrderStatus, PaymentStatus, Prisma, Role } from "@prisma/client";
 import { sendReceiptForPaidOrder } from "@/lib/order-receipt";
+import { requireAdminApi } from "@/lib/admin-api-auth";
+import { revalidatePath } from "next/cache";
+
+function isOrderStatus(value: unknown): value is OrderStatus {
+  return typeof value === "string" && Object.values(OrderStatus).includes(value as OrderStatus);
+}
+
+function isPaymentStatus(value: unknown): value is PaymentStatus {
+  return typeof value === "string" && Object.values(PaymentStatus).includes(value as PaymentStatus);
+}
 
 /**
  * GET /api/admin/orders/[orderId] - Get order details
@@ -10,12 +20,21 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const { orderId } = await params;
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
+        deliveryPerson: {
+          select: { id: true, name: true, email: true },
+        },
+        codCollectedBy: {
+          select: { id: true, name: true, email: true },
+        },
         items: {
           select: {
             id: true,
@@ -109,17 +128,75 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const { orderId } = await params;
-    const body = await req.json();
-    const { status, paymentStatus, adminNote, trackingNumber } = body;
+    const body: unknown = await req.json();
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid order update" }, { status: 400 });
+    }
+    const update = body as Record<string, unknown>;
+    const { status, paymentStatus, adminNote, trackingNumber } = update;
+    if (
+      (status !== undefined && !isOrderStatus(status)) ||
+      (paymentStatus !== undefined && !isPaymentStatus(paymentStatus)) ||
+      (adminNote !== undefined &&
+        adminNote !== null &&
+        typeof adminNote !== "string") ||
+      (trackingNumber !== undefined &&
+        trackingNumber !== null &&
+        typeof trackingNumber !== "string")
+    ) {
+      return NextResponse.json({ error: "Invalid order update" }, { status: 400 });
+    }
 
-    // Build update data
-    const updateData: any = { updatedAt: new Date() };
-    if (status) updateData.status = status;
-    if (paymentStatus) updateData.paymentStatus = paymentStatus;
+    const updateData: Prisma.OrderUncheckedUpdateInput = {
+      updatedAt: new Date(),
+    };
+    if (status !== undefined) updateData.status = status;
+    if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
     if (adminNote !== undefined) updateData.adminNote = adminNote;
     if (trackingNumber !== undefined) updateData.trackingNumber = trackingNumber;
+
+    if (Object.prototype.hasOwnProperty.call(update, "deliveryPersonId")) {
+      const deliveryPersonId = update.deliveryPersonId;
+      if (deliveryPersonId !== null && typeof deliveryPersonId !== "string") {
+        return NextResponse.json(
+          { error: "Invalid delivery person" },
+          { status: 400 }
+        );
+      }
+
+      if (deliveryPersonId) {
+        const deliveryPerson = await prisma.user.findFirst({
+          where: { id: deliveryPersonId, role: Role.DELIVERY, isActive: true },
+          select: { id: true },
+        });
+        if (!deliveryPerson) {
+          return NextResponse.json(
+            { error: "Select an active delivery user" },
+            { status: 400 }
+          );
+        }
+      }
+
+      const existingOrder = await prisma.order.findUnique({
+        where: { id: orderId },
+        select: { status: true },
+      });
+      if (!existingOrder) {
+        return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      }
+      if (existingOrder.status === "DELIVERED") {
+        return NextResponse.json(
+          { error: "Delivered orders cannot be reassigned" },
+          { status: 409 }
+        );
+      }
+      updateData.deliveryPersonId = deliveryPersonId;
+    }
 
     const order = await prisma.order.update({
       where: { id: orderId },
@@ -163,6 +240,9 @@ export async function PUT(
       }
     }
 
+    revalidatePath("/admin/orders");
+    revalidatePath("/delivery");
+
     return NextResponse.json({
       success: true,
       message: "Order updated successfully",
@@ -187,6 +267,9 @@ export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ orderId: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const { orderId } = await params;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HeroTable, HeroColumn } from "@/components/admin/hero-table";
 import { PageHeader } from "@/components/admin/page-header";
 import { PageTransition } from "@/components/admin/page-transition";
@@ -8,6 +8,13 @@ import { getStatusColor, formatCurrency, formatDate } from "@/lib/admin-utils";
 import { OrderDetailsDialog } from "@/components/admin/order-details-dialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import toast from "react-hot-toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 /**
  * Orders Management Page
@@ -29,6 +36,17 @@ export default function OrdersPage() {
     paymentMethod: string;
     createdAt: string;
     user: { email: string };
+    deliveryPersonId: string | null;
+    deliveryPerson: { id: string; name: string | null; email: string } | null;
+    deliveredAt: string | null;
+    codCollectedBy: { id: string; name: string | null; email: string } | null;
+    codCollectedAt: string | null;
+  };
+  type DeliveryUser = {
+    id: string;
+    name: string | null;
+    email: string;
+    isActive: boolean;
   };
 
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -36,6 +54,70 @@ export default function OrdersPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [orderToDelete, setOrderToDelete] = useState<Row | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [deliveryPeople, setDeliveryPeople] = useState<DeliveryUser[]>([]);
+  const [deliveryFilter, setDeliveryFilter] = useState("all");
+  const [assigningOrderIds, setAssigningOrderIds] = useState<Set<string>>(
+    new Set()
+  );
+
+  useEffect(() => {
+    let active = true;
+    const loadDeliveryPeople = async () => {
+      try {
+        const response = await fetch(
+          "/api/admin/users?role=DELIVERY&pageSize=100",
+          { cache: "no-store" }
+        );
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Failed to load delivery users.");
+        }
+        if (active) {
+          setDeliveryPeople(
+            (result.data as DeliveryUser[]).filter((user) => user.isActive)
+          );
+        }
+      } catch (error) {
+        console.error("Could not load delivery users:", error);
+        toast.error("Could not load delivery users.");
+      }
+    };
+    void loadDeliveryPeople();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAssignDelivery = async (
+    orderId: string,
+    deliveryPersonId: string | null
+  ) => {
+    setAssigningOrderIds((current) => new Set(current).add(orderId));
+    try {
+      const response = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deliveryPersonId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to assign delivery user.");
+      }
+      toast.success("Delivery assignment updated.");
+      setRefreshKey((current) => current + 1);
+    } catch (error) {
+      console.error("Delivery assignment failed:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to assign delivery user."
+      );
+    } finally {
+      setAssigningOrderIds((current) => {
+        const next = new Set(current);
+        next.delete(orderId);
+        return next;
+      });
+    }
+  };
 
   // View Order Details
   const handleViewOrder = (order: Row) => {
@@ -103,16 +185,86 @@ export default function OrdersPage() {
       );
     } },
     { key: "createdAt", label: "Date", sortable: true, render: (r: Row) => formatDate(r.createdAt) },
+    {
+      key: "deliveryPerson",
+      label: "Delivery / COD",
+      render: (r: Row) => {
+        const currentPerson =
+          r.deliveryPerson &&
+          !deliveryPeople.some((person) => person.id === r.deliveryPersonId)
+            ? [r.deliveryPerson]
+            : [];
+        const people = [...currentPerson, ...deliveryPeople];
+        return (
+          <div className="min-w-44 space-y-2">
+            <Select
+              value={r.deliveryPersonId || "unassigned"}
+              onValueChange={(value) =>
+                void handleAssignDelivery(
+                  r.id,
+                  value === "unassigned" ? null : value
+                )
+              }
+              disabled={
+                r.status === "DELIVERED" || assigningOrderIds.has(r.id)
+              }
+            >
+              <SelectTrigger aria-label={`Assign delivery for ${r.orderNumber}`}>
+                <SelectValue placeholder="Unassigned" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unassigned">Unassigned</SelectItem>
+                {people.map((person) => (
+                  <SelectItem key={person.id} value={person.id}>
+                    {person.name || person.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {r.codCollectedBy && (
+              <p className="text-xs text-muted-foreground">
+                Cash by {r.codCollectedBy.name || r.codCollectedBy.email}
+                {r.codCollectedAt ? ` · ${formatDate(r.codCollectedAt)}` : ""}
+              </p>
+            )}
+          </div>
+        );
+      },
+    },
   ];
+
+  const fetchUrl =
+    deliveryFilter === "all"
+      ? "/api/admin/orders"
+      : `/api/admin/orders?deliveryPersonId=${encodeURIComponent(deliveryFilter)}`;
 
   return (
     <PageTransition>
       <div className="space-y-6">
         <PageHeader title="Orders" />
+        <div className="flex flex-col gap-2 sm:max-w-sm">
+          <label htmlFor="delivery-filter" className="text-sm font-medium">
+            Filter by delivery person
+          </label>
+          <Select value={deliveryFilter} onValueChange={setDeliveryFilter}>
+            <SelectTrigger id="delivery-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All orders</SelectItem>
+              <SelectItem value="unassigned">Unassigned</SelectItem>
+              {deliveryPeople.map((person) => (
+                <SelectItem key={person.id} value={person.id}>
+                  {person.name || person.email}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <HeroTable<Row>
-          key={refreshKey}
+          key={`${refreshKey}-${deliveryFilter}`}
           title="Order Management"
-          fetchUrl="/api/admin/orders"
+          fetchUrl={fetchUrl}
           columns={columns}
           defaultSort="createdAt"
           defaultOrder="desc"

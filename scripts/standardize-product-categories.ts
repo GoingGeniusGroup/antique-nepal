@@ -4,9 +4,6 @@ import path from "node:path";
 import prisma from "../lib/prisma";
 
 const applyChanges = process.argv.includes("--apply");
-const artisanImage =
-  "/catimage/1762757664382-Two%20Weavers%20Engaged%20In%20Traditional%20Crafting%20With%20Looms%20(2).png";
-
 const canonicalCategories = [
   {
     name: "tops",
@@ -25,7 +22,7 @@ const canonicalCategories = [
   {
     name: "cord set",
     slug: "cord-set",
-    image: artisanImage,
+    image: "/images/products/cordset-01.jpg",
     description: "Easy-to-wear coordinated sets.",
     displayOrder: 3,
   },
@@ -40,7 +37,7 @@ const canonicalCategories = [
     name: "hand bags",
     slug: "hand-bags",
     image: "/images/products/handbag4.jpg",
-    description: "Handcrafted accessories for everyday use.",
+    description: "Everyday hand bags and accessories.",
     displayOrder: 5,
   },
 ] as const;

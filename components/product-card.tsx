@@ -6,10 +6,11 @@ import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { useState } from "react";
+import { formatNpr } from "@/lib/utils";
 
 type Props = {
   title: string;
-  price: string;
+  price: number;
   img: string;
   tag?: string;
   description?: string;
@@ -135,7 +136,7 @@ export function ProductCard({ title, price, img, tag, description, id = "1" }: P
               }
               animate={isHovered ? { scale: 1.1 } : { scale: 1 }}
             >
-              $ {price}
+              {formatNpr(price)}
             </motion.div>
             <Link href={`/products/${id}`}>
               <motion.button

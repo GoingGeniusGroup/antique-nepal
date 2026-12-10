@@ -4,19 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Users, Hammer, Heart } from "lucide-react";
-import collectionTexture from "@/public/paper-texture.jpg";
 
 const Workshop = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <section className="relative h-[60vh] flex items-center justify-center overflow-hidden">
-        <Image
-          src={collectionTexture}
-          alt="Alena Collection design texture"
-          className="object-cover"
-          fill
-          sizes="100vw"
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-emerald-100 via-neutral-50 to-slate-200 dark:from-emerald-950/50 dark:via-neutral-900 dark:to-slate-950"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60" />
         <div className="relative z-10 text-center px-4">
@@ -36,10 +32,8 @@ const Workshop = () => {
             The Alena Edit
           </h2>
           <p className="text-lg text-muted-foreground font-inter leading-relaxed">
-            Explore versatile dresses, coordinated sets, and statement layers
-            selected to make everyday dressing feel polished and personal.
-            Discover thoughtful details and easy-to-style pieces for every
-            occasion.
+            Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand
+            Bags selected to make everyday dressing feel polished and personal.
           </p>
         </div>
       </section>
@@ -94,21 +88,21 @@ const Workshop = () => {
               {
                 step: "Step 01",
                 title: "Discover Your Style",
-                desc: "Start with a considered edit of dresses, co-ord sets, outerwear, and wardrobe essentials.",
-                image: collectionTexture,
+                desc: "Start with Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags.",
+                image: "/images/products/kurthino7.jpg",
                 reverse: true,
               },
               {
                 step: "Step 02",
                 title: "Choose Versatile Pieces",
                 desc: "Pair modern silhouettes and coordinated styles to create looks that feel polished from morning to evening.",
-                image: collectionTexture,
+                image: "/images/products/cordset-01.jpg",
               },
               {
                 step: "Step 03",
                 title: "Make It Your Own",
                 desc: "Complete your look with thoughtful details and pieces that reflect your personal style.",
-                image: collectionTexture,
+                image: "/images/products/sweater1.jpg",
                 reverse: true,
               },
             ].map((step, idx) => (
@@ -151,8 +145,8 @@ const Workshop = () => {
             Find Your Next Favorite
           </h2>
           <p className="text-xl font-inter mb-8 opacity-90">
-            Explore modern wardrobe essentials, effortless dresses, and
-            coordinated styles curated for you.
+            Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags
+            curated for you.
           </p>
           <Button asChild size="lg" variant="secondary" className="group font-inter">
             <Link href="/products">

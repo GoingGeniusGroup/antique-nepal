@@ -125,7 +125,7 @@ export function CategoryForm({ category, onSave }: Props) {
             id="name"
             value={categoryData.name}
             onChange={(e) => updateField("name", e.target.value)}
-            placeholder="e.g. Dresses"
+            placeholder="e.g. Kurthi Tops"
           />
         </div>
         <div>
@@ -134,7 +134,7 @@ export function CategoryForm({ category, onSave }: Props) {
             id="slug"
             value={categoryData.slug}
             onChange={(e) => updateField("slug", e.target.value)}
-            placeholder="e.g. dresses"
+            placeholder="e.g. kurthi-tops"
           />
         </div>
         <div>

@@ -18,6 +18,9 @@ import {
   SelectValue,
 } from "../ui/select";
 
+const authInputClass =
+  "h-12 rounded-xl border-[#4A3525]/20 bg-white text-[#2B211B] placeholder:text-[#8A7B6F] focus-visible:border-[#4A3525] focus-visible:ring-[#4A3525]/20 dark:border-white/15 dark:bg-[#17130F] dark:text-[#FAF7F2] dark:placeholder:text-[#9E9184] dark:focus-visible:border-[#D8C7AD] dark:focus-visible:ring-[#D8C7AD]/20";
+
 const SignupForm = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -75,14 +78,13 @@ const SignupForm = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen px-4 py-6 sm:py-8 text-foreground dark:text-foreground">
-      <div className="w-full max-w-md p-6 sm:p-8 space-y-6 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-slate-700">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl text-primary font-cinzel font-bold mb-2">
-            CREATE AN ACCOUNT
+    <div className="w-full space-y-6 rounded-3xl border border-[#4A3525]/10 bg-white p-6 text-[#2B211B] shadow-xl shadow-[#4A3525]/10 sm:p-9 dark:border-white/10 dark:bg-[#211B17] dark:text-[#FAF7F2]">
+        <div className="mb-6 text-center">
+          <h1 className="mb-2 font-cinzel text-3xl font-semibold tracking-wide text-[#4A3525] dark:text-[#F1E6D8]">
+            Create an account
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Join Alena Collection to start shopping
+          <p className="text-sm text-[#6B5A4D] dark:text-[#C7B9AA]">
+            Join Alena Collection and discover your next favorite look
           </p>
         </div>
 
@@ -101,10 +103,10 @@ const SignupForm = () => {
                   placeholder={field === "firstName" ? "Alena" : "Maharjan"}
                   value={formData[field as keyof typeof formData] || ""}
                   onChange={(e) => handleInputChange(field, e.target.value)}
-                  className={`bg-card text-foreground placeholder:text-muted-foreground transition-all ${
+                  className={`${authInputClass} ${
                     errors[field]
-                      ? "border-destructive border-2 focus:border-destructive"
-                      : "border-border focus:border-primary"
+                      ? "border-destructive border-2 focus-visible:border-destructive"
+                      : ""
                   }`}
                 />
                 <p className="text-xs mt-1 h-4 text-red-700 dark:text-destructive">
@@ -128,7 +130,7 @@ const SignupForm = () => {
               >
                 <SelectTrigger
                   aria-label="Select country code"
-                  className="w-full sm:w-[140px] bg-card text-foreground border-border"
+                  className="h-12 w-full rounded-xl border-[#4A3525]/20 bg-white text-[#2B211B] dark:border-white/15 dark:bg-[#17130F] dark:text-[#FAF7F2] sm:w-[140px]"
                 >
                   <SelectValue placeholder="Select country" />
                 </SelectTrigger>
@@ -148,7 +150,7 @@ const SignupForm = () => {
                 placeholder="1234567890"
                 value={formData.phone || ""}
                 onChange={(e) => handleInputChange("phone", e.target.value)}
-                className="flex-1 bg-card text-foreground placeholder:text-muted-foreground border-border focus:border-primary transition-colors"
+                className={`${authInputClass} flex-1`}
               />
             </div>
             <p className="text-xs mt-1 h-4 text-red-700 dark:text-destructive">
@@ -167,10 +169,10 @@ const SignupForm = () => {
               placeholder="you@example.com"
               value={formData.email || ""}
               onChange={(e) => handleInputChange("email", e.target.value)}
-              className={`bg-card text-foreground placeholder:text-muted-foreground transition-all ${
+              className={`${authInputClass} ${
                 errors.email
-                  ? "border-destructive border-2 focus:border-destructive"
-                  : "border-border focus:border-primary"
+                  ? "border-destructive border-2 focus-visible:border-destructive"
+                  : ""
               }`}
             />
             <p className="text-xs mt-1 h-4 text-red-700 dark:text-destructive">
@@ -190,10 +192,10 @@ const SignupForm = () => {
                 placeholder="••••••••"
                 value={formData.password || ""}
                 onChange={(e) => handleInputChange("password", e.target.value)}
-                className={`w-full pr-10 bg-card text-foreground placeholder:text-muted-foreground transition-all ${
+                className={`${authInputClass} w-full pr-10 ${
                   errors.password
-                    ? "border-destructive border-2 focus:border-destructive"
-                    : "border-border focus:border-primary"
+                    ? "border-destructive border-2 focus-visible:border-destructive"
+                    : ""
                 }`}
               />
               <button
@@ -213,7 +215,7 @@ const SignupForm = () => {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 px-4 rounded transition-all duration-200 mt-6 flex items-center justify-center gap-2 ${
+            className={`mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4A3525] px-4 py-3 font-semibold text-white transition-colors duration-200 hover:bg-[#3B5943] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A3525]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#211B17] ${
               loading ? "opacity-70 cursor-not-allowed" : ""
             }`}
           >
@@ -224,8 +226,8 @@ const SignupForm = () => {
         {/* OR divider */}
         <div className="flex items-center my-6">
           <span className="grow h-px bg-border"></span>
-          <span className="px-3 text-muted-foreground uppercase text-xs">
-            OR
+          <span className="px-3 text-[#7D6E61] uppercase text-[11px] font-medium tracking-[0.16em] dark:text-[#B9AA99]">
+            OR CONTINUE WITH
           </span>
           <span className="grow h-px bg-border"></span>
         </div>
@@ -236,16 +238,15 @@ const SignupForm = () => {
           <FacebookSigninButton />
         </div>
 
-        <p className="text-center text-sm text-muted-foreground cursor-default">
+        <p className="text-center text-sm text-[#6B5A4D] dark:text-[#C7B9AA]">
           Already have an account?{" "}
           <Link
-            href={"/login"}
-            className="text-amber-700 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-300 transition-colors underline cursor-pointer font-semibold"
+            href="/login"
+            className="font-semibold text-[#4A3525] underline underline-offset-4 hover:text-[#3B5943] dark:text-[#E7D7C2] dark:hover:text-white"
           >
             Sign in
           </Link>
         </p>
-      </div>
     </div>
   );
 };

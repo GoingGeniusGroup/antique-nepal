@@ -20,6 +20,7 @@ type Row = {
   shortDescription?: string | null;
   sku: string;
   price: number;
+  costPrice?: number | null;
   stockQuantity: number;
   lowStockThreshold: number;
   isActive: boolean;

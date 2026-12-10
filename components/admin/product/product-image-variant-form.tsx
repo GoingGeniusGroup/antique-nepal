@@ -30,6 +30,11 @@ type Props = {
   ) => void;
 };
 
+type VariantResponse = Omit<ProductVariant, "price" | "costPrice"> & {
+  price?: string | number | null;
+  costPrice?: string | number | null;
+};
+
 export function ProductWithImagesForm({
   product,
   images = [],
@@ -47,6 +52,8 @@ export function ProductWithImagesForm({
     shortDescription: product?.shortDescription || "",
     sku: product?.sku || "",
     price: product?.price || 0,
+    costPrice:
+      product?.costPrice == null ? null : Number(product.costPrice),
     stockQuantity: product?.stockQuantity ?? 0,
     lowStockThreshold: product?.lowStockThreshold ?? 5,
     isActive: product?.isActive ?? true,
@@ -55,7 +62,10 @@ export function ProductWithImagesForm({
     metaDescription: product?.metaDescription || "",
     categoryId: product?.categoryId || "",
   });
-  const updateProductField = (field: keyof ProductData, value: any) => {
+  const updateProductField = (
+    field: keyof ProductData,
+    value: ProductData[keyof ProductData]
+  ) => {
     setProductData((prev) => ({ ...prev, [field]: value }));
   };
 
@@ -174,6 +184,7 @@ export function ProductWithImagesForm({
         name: "",
         sku: "",
         price: 0,
+        costPrice: null,
         color: "",
         size: "",
       } as ProductVariant,
@@ -183,7 +194,7 @@ export function ProductWithImagesForm({
   const updateVariantField = (
     index: number,
     field: keyof ProductVariant,
-    value: any
+    value: string | number | null
   ) => {
     setVariants((prev) => {
       const updated = [...prev];
@@ -193,6 +204,12 @@ export function ProductWithImagesForm({
       if (field === "price") {
         newValue = Number(value);
         if (isNaN(newValue)) newValue = 0;
+      }
+      if (field === "costPrice") {
+        newValue = value === "" || value === null ? null : Number(value);
+        if (typeof newValue === "number" && !Number.isFinite(newValue)) {
+          newValue = null;
+        }
       }
 
       updated[index] = { ...updated[index], [field]: newValue };
@@ -248,10 +265,11 @@ export function ProductWithImagesForm({
           `/api/admin/products/variants?productId=${productData.id}`
         );
         if (!res.ok) throw new Error("Failed to fetch variants");
-        const data = await res.json();
-        const sanitizedVariants = (data.variants || []).map((v: any) => ({
+        const data: { variants?: VariantResponse[] } = await res.json();
+        const sanitizedVariants = (data.variants || []).map((v) => ({
           ...v,
-          price: v.price ? parseFloat(v.price) : undefined,
+          price: v.price == null ? undefined : Number(v.price),
+          costPrice: v.costPrice == null ? null : Number(v.costPrice),
         }));
         setVariants(sanitizedVariants);
       } catch (err: any) {

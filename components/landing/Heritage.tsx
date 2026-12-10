@@ -1,7 +1,5 @@
 "use client";
 
-import Image from "next/image";
-import paperTexture from "@/public/paper-texture.jpg";
 import { motion } from "framer-motion";
 import { useTheme } from "@/contexts/theme-context";
 import { Sparkles, Shirt } from "lucide-react";
@@ -23,17 +21,10 @@ export default function Heritage() {
       id="collection"
       className={`py-20 relative overflow-hidden ${getThemeClass(theme, isReady, "bg-background", "bg-[#141414]")}`}
     >
-      {/* Decorative Background */}
-      <div className="absolute inset-0 opacity-5">
-        <Image
-          src={paperTexture}
-          alt="Paper texture background"
-          fill
-          sizes="100vw"
-          className="object-cover"
-          priority
-        />
-      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/50 dark:from-[#141414] dark:via-[#141414] dark:to-emerald-950/30"
+      />
 
       {/* Decorative Elements */}
       <div className="absolute top-20 left-10 opacity-10 pointer-events-none">
@@ -132,8 +123,8 @@ export default function Heritage() {
                   <p
                     className={`leading-relaxed ${getThemeClass(theme, isReady, "text-muted-foreground", "text-neutral-400")}`}
                   >
-                    From easy dresses to coordinated sets, find polished looks
-                    designed to move effortlessly through your day.
+                    From Kurthi Tops, Kurthi Sets, and Cord Sets to Sweaters and
+                    Hand Bags, find polished styles for your day.
                   </p>
                 </div>
               </div>
@@ -169,8 +160,8 @@ export default function Heritage() {
                   <p
                     className={`leading-relaxed ${getThemeClass(theme, isReady, "text-muted-foreground", "text-neutral-400")}`}
                   >
-                    Explore a considered edit of dresses, co-ord sets, outerwear,
-                    and everyday essentials.
+                    Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and
+                    Hand Bags selected for your wardrobe.
                   </p>
                 </div>
               </div>
@@ -179,8 +170,7 @@ export default function Heritage() {
 
           {/* Quote Section */}
           <motion.div
-            className="mt-16 text-center text-primary-foreground p-10 rounded-2xl max-w-4xl mx-auto relative overflow-hidden"
-            style={{ background: "var(--gradient-mountain)" }}
+            className="mt-16 text-center text-primary-foreground p-10 rounded-2xl max-w-4xl mx-auto relative overflow-hidden bg-gradient-to-r from-emerald-800 via-slate-800 to-emerald-950 dark:from-emerald-950 dark:via-slate-900 dark:to-emerald-950"
             initial={{ opacity: 0, y: 40 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={viewportConfig}

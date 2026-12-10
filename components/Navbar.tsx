@@ -31,6 +31,7 @@ import {
   Heart,
   Search,
   LogOut,
+  LayoutDashboard,
 } from "lucide-react";
 
 import { useGeneralSettings } from "@/contexts/settings-context";
@@ -61,8 +62,7 @@ interface Story {
 export const Navbar = () => {
   const [hasMounted, setHasMounted] = useState(false);
   const { data: session } = useSession();
-  const userRole = (session?.user as any)?.role;
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = session?.user?.role === "ADMIN";
   const [isOpen, setIsOpen] = useState(false);
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const stories: Story[] = navigationData.stories;
@@ -242,8 +242,11 @@ export const Navbar = () => {
             {/* Logo */}
             <Link href="/" className="group flex min-w-0 max-w-[calc(100vw-6rem)] items-center gap-2.5 font-cinzel text-base font-semibold tracking-wide transition-opacity hover:opacity-80 sm:text-xl xl:max-w-none">
               <Image
-                src="/sitelogo/1795511424907-alena%20collection%20logo.jpg"
-                alt=""
+                src={
+                  general?.logo ||
+                  "/sitelogo/1795511424907-alena%20collection%20logo.jpg"
+                }
+                alt={`${general?.siteName || "Alena Collection"} logo`}
                 width={40}
                 height={40}
                 className="h-9 w-9 shrink-0 rounded-md object-contain"
@@ -461,6 +464,17 @@ export const Navbar = () => {
                       </p>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                    {isAdmin && (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link href="/admin">
+                            <LayoutDashboard className="w-4 h-4 mr-2" />
+                            Admin Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                      </>
+                    )}
                     <DropdownMenuItem asChild>
                       <Link href="/profile">
                         <User className="w-4 h-4 mr-2" />
@@ -598,6 +612,14 @@ export const Navbar = () => {
                     </div>
                   ) : hasMounted && session ? (
                     <div className="flex flex-col gap-2 mt-2">
+                      {isAdmin && (
+                        <Button asChild variant="outline" className="w-full justify-start">
+                          <Link href="/admin" onClick={() => setIsOpen(false)}>
+                            <LayoutDashboard className="w-4 h-4 mr-2" />
+                            Admin Dashboard
+                          </Link>
+                        </Button>
+                      )}
                       <Button asChild variant="outline" className="w-full justify-start">
                         <Link href="/profile" onClick={() => setIsOpen(false)}>
                           <User className="w-4 h-4 mr-2" /> Profile

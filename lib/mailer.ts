@@ -4,6 +4,7 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import type { DocumentProps } from "@react-pdf/renderer";
 import { getResendClient } from "@/lib/resend";
 import OrderDetailPDF from "@/app/(auth)/profile/[orderid]/components/OrderDetailPDF";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 export async function sendVerificationEmail(email: string, token: string) {
   const transporter = nodemailer.createTransport({
@@ -14,16 +15,9 @@ export async function sendVerificationEmail(email: string, token: string) {
     },
   });
 
-  const appBaseUrl =
-    process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_BASE_URL;
-  if (!appBaseUrl) {
-    throw new Error(
-      "Missing NEXTAUTH_URL or NEXT_PUBLIC_BASE_URL for verification email"
-    );
-  }
   const verificationUrl = new URL(
     "/action/auth/email-verification",
-    appBaseUrl
+    getAppBaseUrl()
   );
   verificationUrl.searchParams.set("token", token);
 

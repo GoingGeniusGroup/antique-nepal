@@ -28,9 +28,10 @@ const FacebookSigninButton = () => {
       <Button
         type="button"
         onClick={handleFacebookSignIn}
-        className="w-full bg-[#1877F2] text-white hover:bg-[#166FE0] flex items-center justify-center gap-2 font-medium cursor-pointer"
+        variant="outline"
+        className="h-12 w-full justify-center gap-2 border-[#4A3525]/15 bg-white font-medium text-[#4A3525] shadow-none hover:border-[#4A3525]/30 hover:bg-[#FAF7F2] dark:border-white/15 dark:bg-[#211B17] dark:text-[#FAF7F2] dark:hover:bg-[#2B241F]"
       >
-        <FaFacebook className="w-5 h-5 text-white" />
+        <FaFacebook className="h-5 w-5 text-[#4A3525] dark:text-[#D8C7AD]" />
         Continue with Facebook
       </Button>
     </div>

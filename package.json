@@ -7,10 +7,10 @@
     "postinstall": "prisma generate",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:backfill-product-inventory": "tsx scripts/backfill-product-inventory.ts"
   },
   "dependencies": {
-    "@auth/core": "^0.34.3",
     "@auth/prisma-adapter": "^2.11.1",
     "@heroui/table": "^2.2.27",
     "@prisma/client": "^6.19.3",
@@ -44,10 +44,10 @@
     "leaflet": "^1.9.4",
     "lucide-react": "^0.548.0",
     "motion": "^12.23.24",
-    "next": "16.4.1",
+    "next": "16.5.1",
     "next-auth": "5.0.0-beta.30",
     "nextjs-toploader": "^3.9.17",
-    "nodemailer": "^6.9.3",
+    "nodemailer": "^7.0.13",
     "papaparse": "^5.7.0",
     "pdf-lib": "^1.17.1",
     "react": "19.2.6",

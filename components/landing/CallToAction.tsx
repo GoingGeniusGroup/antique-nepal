@@ -29,7 +29,7 @@ export const CallToAction = () => {
               Begin Your Journey
             </h2>
             <p className="text-xl font-inter mb-8 text-primary-foreground/90 dark:text-slate-300">
-              Explore dresses, co-ord sets, and statement layers curated for your style.
+              Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags.
             </p>
             <motion.div
               whileHover={{ scale: 1.05, y: -4 }}

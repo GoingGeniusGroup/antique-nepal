@@ -1,106 +1,20 @@
-"use client";
+import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import { AdminLayoutClient } from "@/components/admin/AdminLayoutClient";
 
-import { ReactNode, useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { useRouter, usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { AdminSidebar } from "@/components/admin/sidebar";
+export default async function AdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/admin/login");
+  }
+  if (session.user.role !== "ADMIN") {
+    redirect(session.user.role === "DELIVERY" ? "/delivery" : "/");
+  }
 
-/**
- * Admin Layout Component
- *
- * Provides the main layout structure for all admin pages including:
- * - Collapsible sidebar navigation
- * - Main content area with smooth animations
- * - Responsive design for mobile and desktop
- * - Toast notifications
- */
-
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(false);
-  const router = useRouter();
-  const pathname = usePathname();
-  const { data: session, status } = useSession();
-
-  // Auth check - skip for login/signup pages
-  useEffect(() => {
-    const isAuthPage =
-      pathname === "/admin/login" || pathname === "/admin/signup";
-
-    if (isAuthPage || status === "loading") return;
-
-    if (!session) {
-      router.replace("/admin/login");
-      return;
-    }
-
-    const userRole = (session.user as any)?.role;
-    if (userRole !== "ADMIN") {
-      router.replace("/");
-    }
-  }, [session, status, pathname, router]);
-
-  // Prefetch admin routes for faster navigation
-  useEffect(() => {
-    const adminRoutes = [
-      "/admin",
-      "/admin/users",
-      "/admin/orders",
-      "/admin/coupons",
-      "admin/categories",
-      "/admin/products",
-      "/admin/settings",
-      "/admin/reviews",
-    ];
-
-    // Prefetch routes after a short delay to not block initial render
-    const timeoutId = setTimeout(() => {
-      adminRoutes.forEach((route) => {
-        router.prefetch(route);
-      });
-    }, 100);
-
-    return () => clearTimeout(timeoutId);
-  }, [router]);
-
-  // Check if we're on auth pages (login/signup)
-  const isAuthPage =
-    pathname === "/admin/login" || pathname === "/admin/signup";
-
-  return (
-    <div
-      className={`min-h-dvh w-full ${
-        isAuthPage ? "bg-transparent" : "bg-background dark:!bg-slate-900"
-      }`}
-    >
-      <div className="flex h-full">
-        {!isAuthPage && (
-          <AdminSidebar
-            collapsed={collapsed}
-            onToggle={() => setCollapsed((v) => !v)}
-          />
-        )}
-        <motion.main
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.15, ease: "easeOut" }}
-          className={`flex-1 min-w-0 relative ${
-            isAuthPage
-              ? "w-full bg-transparent"
-              : "bg-gradient-to-b from-background to-muted/20 dark:!bg-gradient-to-b dark:!from-slate-900 dark:!to-slate-800"
-          }`}
-        >
-          <div
-            className={
-              isAuthPage
-                ? ""
-                : "px-3 sm:px-4 md:px-8 pb-6 sm:pb-10 pt-4 sm:pt-8"
-            }
-          >
-            {children}
-          </div>
-        </motion.main>
-      </div>
-    </div>
-  );
+  return <AdminLayoutClient>{children}</AdminLayoutClient>;
 }

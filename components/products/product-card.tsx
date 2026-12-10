@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import type React from "react";
+import dynamic from "next/dynamic";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,8 +17,12 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProductData } from "@/actions/products";
-import { VariantModal } from "./variant-modal";
 import { useSession } from "next-auth/react";
+
+const VariantModal = dynamic(
+  () => import("./variant-modal").then((module) => module.VariantModal),
+  { ssr: false }
+);
 
 interface ProductCardProps {
   product: ProductData;
@@ -65,7 +70,7 @@ export function ProductCard({
     try {
       setLoading(true);
       await toggleWishlist(product.id);
-    } catch (err) {
+    } catch {
       toast.error("Failed to update wishlist");
     } finally {
       setLoading(false);
@@ -289,14 +294,16 @@ export function ProductCard({
         </Link>
       </motion.div>
 
-      <VariantModal
-        isOpen={showVariantModal}
-        onClose={() => setShowVariantModal(false)}
-        productName={product.name}
-        variants={activeVariants}
-        basePrice={product.price}
-        onAddToCart={handleAddToCart}
-      />
+      {showVariantModal && (
+        <VariantModal
+          isOpen={showVariantModal}
+          onClose={() => setShowVariantModal(false)}
+          productName={product.name}
+          variants={activeVariants}
+          basePrice={product.price}
+          onAddToCart={handleAddToCart}
+        />
+      )}
     </>
   );
 }

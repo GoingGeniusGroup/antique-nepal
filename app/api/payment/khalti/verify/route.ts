@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { sendReceiptForPaidOrder } from "@/lib/order-receipt";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -13,11 +14,7 @@ function isJsonObject(
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function checkoutRedirect(request: NextRequest, status: "failed" | "success", orderId?: string) {
-  const baseUrl =
-    process.env.NODE_ENV === "development"
-      ? request.nextUrl.origin
-      : process.env.NEXT_PUBLIC_BASE_URL || request.nextUrl.origin;
+function checkoutRedirect(baseUrl: string, status: "failed" | "success", orderId?: string) {
   const url = new URL("/checkout", baseUrl);
   url.searchParams.set("status", status);
   if (orderId) url.searchParams.set("orderId", orderId);
@@ -25,6 +22,17 @@ function checkoutRedirect(request: NextRequest, status: "failed" | "success", or
 }
 
 export async function GET(request: NextRequest) {
+  let baseUrl: string;
+  try {
+    baseUrl = getAppBaseUrl();
+  } catch (error) {
+    console.error("Khalti payment redirect URL is not configured:", error);
+    return NextResponse.json(
+      { error: "Payment redirect URL is not configured" },
+      { status: 500 }
+    );
+  }
+
   try {
     const pidx = request.nextUrl.searchParams.get("pidx");
     const orderId =
@@ -33,7 +41,7 @@ export async function GET(request: NextRequest) {
     const secretKey = process.env.KHALTI_SECRET_KEY;
     const khaltiBaseUrl = process.env.KHALTI_BASE_URL;
     if (!pidx || !orderId || !secretKey || !khaltiBaseUrl) {
-      return checkoutRedirect(request, "failed");
+      return checkoutRedirect(baseUrl, "failed");
     }
 
     const order = await prisma.order.findUnique({
@@ -51,7 +59,7 @@ export async function GET(request: NextRequest) {
       order.currency !== "NPR" ||
       payment.amount.toString() !== order.total.toString()
     ) {
-      return checkoutRedirect(request, "failed");
+      return checkoutRedirect(baseUrl, "failed");
     }
 
     if (order.status === "CONFIRMED" && order.paymentStatus === "PAID" && payment.status === "PAID") {
@@ -63,14 +71,14 @@ export async function GET(request: NextRequest) {
           error
         );
       }
-      return checkoutRedirect(request, "success", order.id);
+      return checkoutRedirect(baseUrl, "success", order.id);
     }
     if (
       order.status !== "PENDING" ||
       order.paymentStatus !== "PENDING" ||
       payment.status !== "PENDING"
     ) {
-      return checkoutRedirect(request, "failed");
+      return checkoutRedirect(baseUrl, "failed");
     }
 
     const lookupResponse = await fetch(
@@ -96,7 +104,7 @@ export async function GET(request: NextRequest) {
       (typeof lookupData.purchase_order_id === "string" &&
         lookupData.purchase_order_id !== order.id)
     ) {
-      return checkoutRedirect(request, "failed");
+      return checkoutRedirect(baseUrl, "failed");
     }
 
     const confirmation = await prisma.$transaction(async (tx) => {
@@ -157,7 +165,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!confirmation) {
-      return checkoutRedirect(request, "failed");
+      return checkoutRedirect(baseUrl, "failed");
     }
 
     if (
@@ -174,9 +182,9 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    return checkoutRedirect(request, "success", order.id);
+    return checkoutRedirect(baseUrl, "success", order.id);
   } catch (error) {
     console.error("Khalti payment verification failed:", error);
-    return checkoutRedirect(request, "failed");
+    return checkoutRedirect(baseUrl, "failed");
   }
 }

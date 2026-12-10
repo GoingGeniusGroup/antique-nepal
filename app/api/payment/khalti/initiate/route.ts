@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 const initiationSchema = z.object({
   orderId: z.string().min(1),
@@ -60,9 +61,9 @@ export async function POST(request: Request) {
     }
 
     const secretKey = process.env.KHALTI_SECRET_KEY;
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
+    const baseUrl = getAppBaseUrl();
     const khaltiBaseUrl = process.env.KHALTI_BASE_URL;
-    if (!secretKey || !baseUrl || !khaltiBaseUrl) {
+    if (!secretKey || !khaltiBaseUrl) {
       return NextResponse.json(
         { error: "Khalti payment is not configured" },
         { status: 500 }

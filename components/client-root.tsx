@@ -13,6 +13,7 @@ function ClientRootContent({ children }: PropsWithChildren) {
   const [initialLoad, setInitialLoad] = useState(true);
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith("/admin");
+  const isDelivery = pathname?.startsWith("/delivery");
 
   useEffect(() => {
     if (isReady) {
@@ -26,7 +27,7 @@ function ClientRootContent({ children }: PropsWithChildren) {
 
   return (
     <div className="relative">
-      {!isAdmin && <Navbar />}
+      {!isAdmin && !isDelivery && <Navbar />}
       <LoadingScreen isLoading={showLoading} />
       {/* Always render children, loading screen overlays on top */}
       <div className={showLoading ? "opacity-0 pointer-events-none" : "opacity-100 transition-opacity duration-300"}>

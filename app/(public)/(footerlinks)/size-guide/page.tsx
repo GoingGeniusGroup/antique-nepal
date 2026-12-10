@@ -1,8 +1,6 @@
 "use client";
 
-import Image from "next/image";
 import { Ruler } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function SizeGuidePage() {
   // 🗂️ Dictionary-style Size Guide data
@@ -79,15 +77,10 @@ export default function SizeGuidePage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

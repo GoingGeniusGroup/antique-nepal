@@ -5,8 +5,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Heart, Users, Award } from "lucide-react";
 
-import paperTexture from "@/public/paper-texture.jpg";
-
 const styleNotes = [
   {
     name: "The Everyday Edit",
@@ -14,31 +12,31 @@ const styleNotes = [
     experience: "Easy to style",
     story:
       "Build polished everyday looks with modern essentials, flattering silhouettes, and pieces that work together.",
-    image: paperTexture,
+    image: "/images/products/kurthino7.jpg",
   },
   {
     name: "Occasion Dressing",
     role: "Looks for Your Moments",
     experience: "Make an impression",
     story:
-      "Discover feminine dresses and coordinated styles for celebrations, evenings out, and moments worth remembering.",
-    image: paperTexture,
+      "Discover Kurthi Sets and Cord Sets for celebrations, evenings out, and moments worth remembering.",
+    image: "/images/products/kurthaset-8.jpg",
   },
   {
     name: "Comfortable Layers",
-    role: "Modern Outerwear",
+    role: "Comfortable Sweaters",
     experience: "Layer with ease",
     story:
-      "Add a polished finishing layer to your look with versatile pieces designed to complement your wardrobe.",
-    image: paperTexture,
+      "Add a comfortable sweater to your look with versatile styles designed to complement your wardrobe.",
+    image: "/images/products/sweater1.jpg",
   },
   {
     name: "Coordinated Looks",
-    role: "Effortless Co-ord Sets",
+    role: "Easy-to-Style Cord Sets",
     experience: "Style in a moment",
     story:
       "Matching pieces make getting dressed simple while giving you the freedom to wear each piece your own way.",
-    image: paperTexture,
+    image: "/images/products/cordset-01.jpg",
   },
   {
     name: "Color & Detail",
@@ -46,7 +44,7 @@ const styleNotes = [
     experience: "Make it personal",
     story:
       "Explore refined details and fresh colors that help every outfit feel polished and unmistakably yours.",
-    image: paperTexture,
+    image: "/images/products/kurthaset9.jpg",
   },
   {
     name: "Your Signature Style",
@@ -54,7 +52,7 @@ const styleNotes = [
     experience: "Find your favorites",
     story:
       "Create a wardrobe that feels personal with versatile styles for workdays, weekends, and special occasions.",
-    image: paperTexture,
+    image: "/images/products/handbag4.jpg",
   },
 ];
 
@@ -63,16 +61,10 @@ export default function Artisans() {
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <Image
-            src={paperTexture}
-            alt="Paper background texture"
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+        />
         <div className="container relative">
           <div className="max-w-4xl mx-auto text-center space-y-6">
             <Badge variant="secondary" className="mb-4">
@@ -130,7 +122,7 @@ export default function Artisans() {
                 <div className="relative aspect-square overflow-hidden bg-gradient-subtle">
                   <Image
                     src={styleNote.image}
-                    alt=""
+                    alt={styleNote.name}
                     fill
                     sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     className="object-cover group-hover:scale-110 transition-transform duration-500"
@@ -170,16 +162,16 @@ export default function Artisans() {
                 selected for flattering silhouettes and wearable details.
               </p>
               <p className="text-lg text-muted-foreground leading-relaxed">
-                From versatile dresses and coordinated sets to statement
-                outerwear, discover polished looks for work, weekends, and
+                From Kurthi Tops and Kurthi Sets to Cord Sets, Sweaters, and
+                Hand Bags, discover polished styles for everyday wear and
                 special moments.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="relative aspect-square rounded-lg overflow-hidden shadow-elegant">
                 <Image
-                  src={paperTexture}
-                  alt="Alena Collection design texture"
+                  src="/images/products/kurthino7.jpg"
+                  alt="Kurthi top from Alena Collection"
                   fill
                   sizes="50vw"
                   className="object-cover"
@@ -187,8 +179,8 @@ export default function Artisans() {
               </div>
               <div className="relative aspect-square rounded-lg overflow-hidden shadow-elegant mt-8">
                 <Image
-                  src={paperTexture}
-                  alt="Alena Collection design texture"
+                  src="/images/products/handbag4.jpg"
+                  alt="Hand bag from Alena Collection"
                   fill
                   sizes="50vw"
                   className="object-cover"

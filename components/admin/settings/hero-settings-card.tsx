@@ -246,7 +246,7 @@ export function HeroSettingsCard({ hero, onChange }: Props) {
             </p>
             <p className="text-sm text-white/80 max-w-2xl mx-auto">
               {hero.description ||
-                "Explore chic dresses, coordinated sets, and considered layers designed to bring effortless polish to your wardrobe."}
+                "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection."}
             </p>
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-3 text-left text-xs">

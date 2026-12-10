@@ -28,7 +28,7 @@ const GoogleSigninButton = () => {
       type="button"
       variant="outline"
       onClick={handleGoogleSignIn}
-      className="w-full bg-background border border-border text-foreground hover:shadow-md flex items-center justify-center gap-2 font-medium cursor-pointer"
+      className="h-12 w-full justify-center gap-2 border-[#4A3525]/15 bg-white font-medium text-[#4A3525] shadow-none hover:border-[#4A3525]/30 hover:bg-[#FAF7F2] dark:border-white/15 dark:bg-[#211B17] dark:text-[#FAF7F2] dark:hover:bg-[#2B241F]"
     >
       <FcGoogle className="w-5 h-5" />
       Continue with Google

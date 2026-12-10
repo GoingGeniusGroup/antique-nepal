@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { variantSchema } from "@/app/validations/product/variant/variant-schema";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 // CREATE VARIANT
 export async function POST(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const json = await req.json();
 
@@ -18,7 +22,19 @@ export async function POST(req: Request) {
 
     const data = parsed.data;
 
-    const variant = await prisma.productVariant.create({ data });
+    const variant = await prisma.$transaction(async (tx) => {
+      const created = await tx.productVariant.create({ data });
+      await tx.inventory.upsert({
+        where: { productVariantId: created.id },
+        create: {
+          productVariantId: created.id,
+          quantity: 0,
+          reservedQuantity: 0,
+        },
+        update: {},
+      });
+      return created;
+    });
     revalidateTag("products", "max");
 
     return NextResponse.json({ variant }, { status: 201 });
@@ -33,6 +49,9 @@ export async function POST(req: Request) {
 
 // GET VARIANTS BY PRODUCT ID
 export async function GET(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const { searchParams } = new URL(req.url);
     const productId = searchParams.get("productId");

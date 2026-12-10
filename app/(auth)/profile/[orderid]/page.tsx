@@ -75,19 +75,23 @@ export default async function OrderDetailPage(props: {
       createdAt: order.billingAddress.createdAt.toISOString(),
       updatedAt: order.billingAddress.updatedAt.toISOString(),
     },
-    items: order.items.map((item) => ({
-      ...item,
-      createdAt: item.createdAt.toISOString(),
-      price: Number(item.price),
-      total: Number(item.total),
-      product: {
-        images: item.product.images.map((image) => ({
-          ...image,
-          createdAt: image.createdAt.toISOString(),
-        })),
-      },
-      productVariant: item.productVariant,
-    })),
+    items: order.items.map((item) => {
+      const serializedItem = { ...item };
+      Reflect.deleteProperty(serializedItem, "costPrice");
+      return {
+        ...serializedItem,
+        createdAt: item.createdAt.toISOString(),
+        price: Number(item.price),
+        total: Number(item.total),
+        product: {
+          images: item.product.images.map((image) => ({
+            ...image,
+            createdAt: image.createdAt.toISOString(),
+          })),
+        },
+        productVariant: item.productVariant,
+      };
+    }),
   };
 
   return <OrderDetailClient order={serializableOrder} />;

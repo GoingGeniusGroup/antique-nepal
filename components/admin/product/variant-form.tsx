@@ -12,7 +12,11 @@ type Props = {
   productId?: string;
   variants: ProductVariant[];
   onAdd: () => void;
-  onChange: (index: number, field: keyof ProductVariant, value: any) => void;
+  onChange: (
+    index: number,
+    field: keyof ProductVariant,
+    value: string | number | null
+  ) => void;
   onRemove: (index: number) => void;
   // onSave: (index: number) => void;
 };
@@ -125,6 +129,21 @@ Props) {
                           onChange(index, "price", e.target.value)
                         }
                         placeholder="0.00"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor={`costPrice-${index}`}>Cost Price (NPR)</Label>
+                      <Input
+                        id={`costPrice-${index}`}
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={variant.costPrice ?? ""}
+                        onChange={(e) =>
+                          onChange(index, "costPrice", e.target.value)
+                        }
+                        placeholder="Optional; inherits product cost when blank"
                       />
                     </div>
 

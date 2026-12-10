@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 export async function GET(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const categories = await prisma.category.findMany({
       where: { isActive: true },
@@ -20,6 +24,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const { productId, categoryIds } = await req.json();
 

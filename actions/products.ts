@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { revalidatePath, unstable_cache, updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
-import { CATEGORY_OPTIONS } from "@/data/category-options";
+import { CATEGORY_OPTIONS, getCategoryImage } from "@/data/category-options";
 
 export interface GetProductsParams {
   searchQuery?: string;
@@ -35,7 +35,13 @@ export interface ProductData {
   }[];
 }
 
-const productCardInclude = {
+const productCardSelect = {
+  id: true,
+  name: true,
+  price: true,
+  image: true,
+  stockQuantity: true,
+  isFeatured: true,
   categories: {
     select: {
       category: { select: { id: true, name: true, image: true } },
@@ -60,19 +66,21 @@ const productCardInclude = {
       },
     },
   },
-} satisfies Prisma.ProductInclude;
+} satisfies Prisma.ProductSelect;
 
 type ProductWithCardRelations = Prisma.ProductGetPayload<{
-  include: typeof productCardInclude;
+  select: typeof productCardSelect;
 }>;
 
 function toProductData(product: ProductWithCardRelations): ProductData {
   const category = product.categories[0]?.category?.name || "Uncategorized";
+  const categoryImage =
+    getCategoryImage(category) ?? product.categories[0]?.category.image;
   const imageUrl =
     product.images.find((img) => img.isPrimary)?.url ||
     product.images.find((img) => img.url)?.url ||
     product.image ||
-    product.categories[0]?.category.image;
+    categoryImage;
   let image = "/product_placeholder.jpeg";
   if (imageUrl) {
     const clean = imageUrl.trim();
@@ -205,19 +213,22 @@ export async function getProducts(params: GetProductsParams) {
           ? { price: "desc" as const }
           : { name: "asc" as const };
 
-      // ✅ Run queries sequentially to maintain strict type inference
-      const totalCount = await prisma.product.count({ where });
-
       const productsQuery = {
         where,
         skip: (page - 1) * perPage,
         take: perPage,
         orderBy,
-        include: productCardInclude,
+        select: productCardSelect,
       } satisfies Prisma.ProductFindManyArgs;
 
       type ProductWithRelations = Prisma.ProductGetPayload<typeof productsQuery>;
-      const products: ProductWithRelations[] = await prisma.product.findMany(productsQuery);
+      const [totalCount, products]: [
+        number,
+        ProductWithRelations[],
+      ] = await Promise.all([
+        prisma.product.count({ where }),
+        prisma.product.findMany(productsQuery),
+      ]);
 
       const totalPages = Math.ceil(totalCount / perPage);
       const formattedProducts = products.map(toProductData);
@@ -251,7 +262,8 @@ export async function getProducts(params: GetProductsParams) {
 
 export async function getProductById(id: string) {
   const session = await auth();
-  const product = await unstable_cache(
+  const [product, pendingReviews] = await Promise.all([
+    unstable_cache(
     async () => {
       const cachedProduct = await prisma.product.findUnique({
         where: { id },
@@ -260,6 +272,7 @@ export async function getProductById(id: string) {
           name: true,
           description: true,
           price: true,
+          stockQuantity: true,
           image: true,
           isFeatured: true,
           images: {
@@ -295,46 +308,45 @@ export async function getProductById(id: string) {
     },
     ["storefront-product-detail", id],
     { revalidate: 3600, tags: ["products"] }
-  )();
+    )(),
+    session?.user?.id
+      ? prisma.review.findMany({
+          where: {
+            productId: id,
+            userId: session.user.id,
+            status: "PENDING",
+          },
+          include: { user: { select: { name: true } } },
+          orderBy: { createdAt: "desc" },
+        })
+      : Promise.resolve([]),
+  ]);
 
   if (!product) return null;
 
-  const pendingReviews = session?.user?.id
-    ? await prisma.review.findMany({
-        where: {
-          productId: id,
-          userId: session.user.id,
-          status: "PENDING",
-        },
-        include: { user: { select: { name: true } } },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
+  const detailFallbackImage =
+    product.image && product.image !== "/product_placeholder.jpeg"
+      ? product.image
+      : getCategoryImage(product.categories[0]?.category.name ?? "") ??
+        product.categories[0]?.category.image ??
+        product.image;
+  const images =
+    product.images.length > 0
+      ? product.images
+      : detailFallbackImage
+        ? [
+            {
+              id: `${product.id}-category-image`,
+              url: detailFallbackImage,
+              altText: product.name,
+              isPrimary: true,
+            },
+          ]
+        : [];
 
   return {
     ...product,
-    images:
-      product.images.length > 0
-        ? product.images
-        : product.image
-          ? [
-              {
-                id: `${product.id}-image`,
-                url: product.image,
-                altText: product.name,
-                isPrimary: true,
-              },
-            ]
-          : product.categories[0]?.category.image
-            ? [
-                {
-                  id: `${product.id}-category-image`,
-                  url: product.categories[0].category.image,
-                  altText: product.name,
-                  isPrimary: true,
-                },
-              ]
-            : [],
+    images,
     reviews: [
       ...product.reviews,
       ...pendingReviews.map((review) => ({
@@ -367,7 +379,7 @@ export async function getRelatedProducts(
         },
         take: 4,
         orderBy: { createdAt: "desc" },
-        include: productCardInclude,
+        select: productCardSelect,
       }))
     );
   }
@@ -396,7 +408,7 @@ export async function getRelatedProducts(
     },
     take: remaining,
     orderBy: { createdAt: "desc" },
-    include: productCardInclude,
+    select: productCardSelect,
   });
 
   return [...related, ...fallback].map(toProductData);

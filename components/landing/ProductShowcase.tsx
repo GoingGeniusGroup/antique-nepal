@@ -1,9 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
-import { Heart, Sparkles, Shirt } from "lucide-react";
-import fashionPlaceholder from "@/public/product_placeholder.jpeg";
+import { Heart, ShoppingBag, Sparkles, Shirt } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTheme } from "@/contexts/theme-context";
 import {
@@ -16,27 +16,55 @@ import {
   getThemeClass,
 } from "./landing-utils";
 
-// Feature cards data
 const features = [
-    {
-      icon: Shirt,
-      title: "Everyday Dresses",
-      description: "Easy, polished silhouettes for workdays and weekends",
-    },
-    {
-      icon: Heart,
-      title: "Co-ord Sets",
-      description: "Put-together matching looks with effortless versatility",
-    },
-    {
-      icon: Sparkles,
-      title: "Modern Layers",
-      description: "Considered outerwear to complete your everyday wardrobe",
-    },
-  ];
+  {
+    icon: Shirt,
+    title: "Kurthi Tops",
+    description: "Easy-to-style kurthi tops for everyday wear",
+    image: "/images/products/kurthino7.jpg",
+  },
+  {
+    icon: Heart,
+    title: "Kurthi Set",
+    description: "Coordinated kurthi sets for polished occasion looks",
+    image: "/images/products/kurthaset-8.jpg",
+  },
+  {
+    icon: Sparkles,
+    title: "Cord Set",
+    description: "Easy-to-style cord sets for a put-together look",
+    image: "/images/products/cordset-01.jpg",
+  },
+  {
+    icon: Shirt,
+    title: "Sweater",
+    description: "Comfortable sweaters for cooler days and easy layering",
+    image: "/images/products/sweater1.jpg",
+  },
+  {
+    icon: ShoppingBag,
+    title: "Hand Bags",
+    description: "Hand bags to finish everyday and occasion looks",
+    image: "/images/products/handbag4.jpg",
+  },
+];
+
+const previewFallbackImages = features.map((feature) => feature.image);
+const placeholderImage = "/product_placeholder.jpeg";
 
 export default function ProductShowcase() {
   const { theme, isReady } = useTheme();
+  const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0);
+  const [failedPreviewImages, setFailedPreviewImages] = useState<string[]>([]);
+  const selectedFeature = features[selectedFeatureIndex] ?? features[0];
+  const previewCandidates = [
+    selectedFeature.image,
+    ...previewFallbackImages.filter((image) => image !== selectedFeature.image),
+    placeholderImage,
+  ];
+  const previewImage =
+    previewCandidates.find((image) => !failedPreviewImages.includes(image)) ??
+    placeholderImage;
 
   return (
     <section
@@ -74,13 +102,23 @@ export default function ProductShowcase() {
               className="w-full flex justify-center"
             >
               <div
-                className={`rounded-3xl flex items-center justify-center shadow-inner w-full max-w-md ${getThemeClass(theme, isReady, "bg-[#f3f0ed]", "bg-[#1a1a1a]")}`}
+                className={`relative aspect-[4/5] w-full max-w-md overflow-hidden rounded-3xl shadow-inner ${getThemeClass(theme, isReady, "bg-[#f3f0ed]", "bg-[#1a1a1a]")}`}
               >
                 <Image
-                  src={fashionPlaceholder}
-                  alt="Alena Collection fashion placeholder"
-                  className="w-full h-full object-cover rounded-3xl transition-transform duration-500 hover:scale-105"
-                  priority
+                  src={previewImage}
+                  alt={`${selectedFeature.title} from Alena Collection`}
+                  fill
+                  className="rounded-3xl object-cover transition-transform duration-500 hover:scale-105"
+                  sizes="(max-width: 448px) 100vw, 448px"
+                  onError={() => {
+                    if (previewImage !== placeholderImage) {
+                      setFailedPreviewImages((failedImages) =>
+                        failedImages.includes(previewImage)
+                          ? failedImages
+                          : [...failedImages, previewImage]
+                      );
+                    }
+                  }}
                 />
               </div>
             </motion.div>
@@ -95,15 +133,20 @@ export default function ProductShowcase() {
             >
               {features.map((feature, index) => {
                 const Icon = feature.icon;
+                const isSelected = selectedFeatureIndex === index;
                 return (
-                  <motion.div
+                  <motion.button
                     key={index}
+                    type="button"
+                    aria-label={`Show ${feature.title} preview`}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedFeatureIndex(index)}
                     variants={itemVariants}
                     whileHover={hoverScale}
-                    className="w-full max-w-md"
+                    className="w-full max-w-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
                   >
                     <Card
-                      className={`p-6 border hover:shadow-lg transition-all duration-300 ${getThemeClass(theme, isReady, "bg-card border-border", "bg-[#1a1a1a] border-white/10 hover:border-white/20")}`}
+                      className={`p-6 border hover:shadow-lg transition-all duration-300 ${isSelected ? "ring-2 ring-emerald-500/70" : ""} ${getThemeClass(theme, isReady, "bg-card border-border", "bg-[#1a1a1a] border-white/10 hover:border-white/20")}`}
                     >
                       <div className="flex items-center gap-4">
                         <div
@@ -127,7 +170,7 @@ export default function ProductShowcase() {
                         </div>
                       </div>
                     </Card>
-                  </motion.div>
+                  </motion.button>
                 );
               })}
             </motion.div>

@@ -8,8 +8,7 @@ export const CATEGORY_OPTIONS = [
   {
     slug: "cord-set",
     name: "Cord Set",
-    image:
-      "/catimage/1762757664382-Two%20Weavers%20Engaged%20In%20Traditional%20Crafting%20With%20Looms%20(2).png",
+    image: "/images/products/cordset-01.jpg",
   },
   { slug: "sweater", name: "Sweater", image: "/images/products/sweater1.jpg" },
   {

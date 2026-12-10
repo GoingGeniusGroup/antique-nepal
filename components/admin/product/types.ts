@@ -5,6 +5,7 @@ export type ProductData = {
   shortDescription?: string | null;
   sku: string;
   price: number;
+  costPrice?: number | null;
   stockQuantity: number;
   lowStockThreshold: number;
   isActive: boolean;
@@ -32,6 +33,7 @@ export type ProductVariant = {
   sku: string;
   name: string;
   price?: number;
+  costPrice?: number | null;
   color?: string;
   size?: string;
 };

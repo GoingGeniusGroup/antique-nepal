@@ -43,12 +43,12 @@ const faqs = [
     {
       question: "What styles do you offer?",
       answer:
-        "Explore dresses, co-ord sets, outerwear, and versatile tops selected for workdays, weekends, and special occasions.",
+        "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags for everyday wear and special occasions.",
     },
     {
       question: "How can I get help with an order?",
       answer:
-        "Email hello@alenacollection.com with your order number and question, and our team will be happy to assist.",
+        "Email alenakmaharjan999@gmail.com with your order number and question, and our team will be happy to assist.",
     },
     {
       question: "What is your return policy?",
@@ -80,6 +80,9 @@ const itemVariantsCustom = {
   hidden: { ...itemVariants.hidden, y: 20 },
 };
 
+const supportEmail =
+  process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "alenakmaharjan999@gmail.com";
+
 export const FAQ = () => {
   const { theme, isReady } = useTheme();
 
@@ -98,17 +101,6 @@ export const FAQ = () => {
           />
         </motion.div>
       </div>
-      <div className="absolute bottom-20 right-8 opacity-5 pointer-events-none">
-        <motion.div
-          animate={{ y: [0, -8, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <Mountain
-            className={`w-16 h-16 ${getThemeClass(theme, isReady, "text-slate-600", "text-slate-400")}`}
-          />
-        </motion.div>
-      </div>
-
       <div className="container px-4 mx-auto relative z-10">
         <div className="max-w-3xl mx-auto">
           {/* Heading */}
@@ -215,12 +207,12 @@ export const FAQ = () => {
               Still have questions? We&apos;re here to help!
             </p>
             <motion.a
-              href="mailto:support@alenacollection.com"
+              href={`mailto:${supportEmail}`}
               className={`font-semibold hover:underline ${getThemeClass(theme, isReady, "text-primary", "text-emerald-400")}`}
               whileHover={{ scale: 1.05 }}
               transition={{ duration: 0.2 }}
             >
-              support@alenacollection.com
+              {supportEmail}
             </motion.a>
           </motion.div>
         </div>

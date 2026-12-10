@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SafeChartContainer } from "@/components/admin/statistics/safe-chart-container";
 import {
   Bar,
   BarChart,
@@ -10,7 +11,6 @@ import {
   LineChart,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -122,9 +122,8 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
           </button>
         ))}
       </div>
-      <div className="h-72 w-full">
-        {chartData.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {chartData.length > 0 ? (
+        <SafeChartContainer height={288}>
             <LineChart data={chartData} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} minTickGap={18} />
@@ -132,11 +131,10 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
               <Tooltip formatter={(value) => currency(Number(value))} />
               <Line type="monotone" dataKey="revenue" stroke="#b77945" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
             </LineChart>
-          </ResponsiveContainer>
-        ) : (
-          <EmptyChart />
-        )}
-      </div>
+        </SafeChartContainer>
+      ) : (
+        <div className="h-72 min-w-0 w-full"><EmptyChart /></div>
+      )}
     </ChartPanel>
   );
 }
@@ -144,9 +142,8 @@ export function RevenueChart({ data }: { data: RevenuePoint[] }) {
 export function CategoriesChart({ data }: { data: CategoryPoint[] }) {
   return (
     <ChartPanel title="Sales by top categories" description="Revenue from paid order items">
-      <div className="h-72 w-full">
-        {data.length > 0 ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {data.length > 0 ? (
+        <SafeChartContainer height={288}>
             <PieChart>
               <Pie data={data} dataKey="revenue" nameKey="name" cx="50%" cy="48%" innerRadius={55} outerRadius={95} paddingAngle={3}>
                 {data.map((entry, index) => (
@@ -155,11 +152,10 @@ export function CategoriesChart({ data }: { data: CategoryPoint[] }) {
               </Pie>
               <Tooltip formatter={(value) => currency(Number(value))} />
             </PieChart>
-          </ResponsiveContainer>
-        ) : (
-          <EmptyChart />
-        )}
-      </div>
+        </SafeChartContainer>
+      ) : (
+        <div className="h-72 min-w-0 w-full"><EmptyChart /></div>
+      )}
       {data.length > 0 && (
         <ul className="mt-1 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
           {data.map((item, index) => (
@@ -178,8 +174,7 @@ export function CategoriesChart({ data }: { data: CategoryPoint[] }) {
 export function PeakTimesChart({ data }: { data: HourPoint[] }) {
   return (
     <ChartPanel title="Peak ordering times" description="Order placement hour in Nepal time">
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <SafeChartContainer height={256}>
           <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
             <XAxis dataKey="hour" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} interval={2} />
@@ -187,8 +182,7 @@ export function PeakTimesChart({ data }: { data: HourPoint[] }) {
             <Tooltip />
             <Bar dataKey="orders" name="Orders" fill="#b77945" radius={[4, 4, 0, 0]} />
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+      </SafeChartContainer>
     </ChartPanel>
   );
 }
@@ -199,8 +193,7 @@ export function FulfillmentChart({ data }: { data: OrderPoint[] }) {
       title="Delivered vs. refunded orders"
       description="Monthly counts; refunded orders are shown as the available proxy for returns."
     >
-      <div className="h-64 w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <SafeChartContainer height={256}>
           <BarChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
             <XAxis dataKey="period" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -209,8 +202,7 @@ export function FulfillmentChart({ data }: { data: OrderPoint[] }) {
             <Bar dataKey="fulfilled" name="Delivered" fill="#548c81" radius={[4, 4, 0, 0]} />
             <Bar dataKey="refunded" name="Refunded (return proxy)" fill="#d47862" radius={[4, 4, 0, 0]} />
           </BarChart>
-        </ResponsiveContainer>
-      </div>
+      </SafeChartContainer>
     </ChartPanel>
   );
 }

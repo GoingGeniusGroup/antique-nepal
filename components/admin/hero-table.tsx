@@ -130,7 +130,8 @@ export function HeroTable<T extends { id: string }>({
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
-      const res = await fetch(`${fetchUrl}?${params}`, {
+      const separator = fetchUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${fetchUrl}${separator}${params}`, {
         cache: "no-store",
         signal: controller.signal,
         headers: {

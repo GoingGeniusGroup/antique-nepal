@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { SafeChartContainer } from "@/components/admin/statistics/safe-chart-container";
 import {
   Area,
   Bar,
@@ -12,7 +13,6 @@ import {
   Line,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
@@ -126,9 +126,8 @@ export function RevenueOrdersChart({ data }: { data: TrendPoint[] }) {
           </button>
         ))}
       </div>
-      <div className="h-72 w-full">
-        {chartData.length ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {chartData.length ? (
+        <SafeChartContainer height={288}>
             <ComposedChart data={chartData} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="statisticsRevenue" x1="0" y1="0" x2="0" y2="1">
@@ -147,9 +146,8 @@ export function RevenueOrdersChart({ data }: { data: TrendPoint[] }) {
               <Area yAxisId="revenue" type="monotone" dataKey="revenue" name="Revenue" stroke="#b77945" fill="url(#statisticsRevenue)" strokeWidth={2} />
               <Line yAxisId="orders" type="monotone" dataKey="orders" name="Orders" stroke="#548c81" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
             </ComposedChart>
-          </ResponsiveContainer>
-        ) : <EmptyChart />}
-      </div>
+        </SafeChartContainer>
+      ) : <div className="h-72 min-w-0 w-full"><EmptyChart /></div>}
     </Panel>
   );
 }
@@ -157,9 +155,8 @@ export function RevenueOrdersChart({ data }: { data: TrendPoint[] }) {
 export function CategorySalesChart({ data }: { data: CategoryPoint[] }) {
   return (
     <Panel title="Sales by category" description="Share of paid order-item revenue.">
-      <div className="h-64 w-full">
-        {data.length ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {data.length ? (
+        <SafeChartContainer height={256}>
             <PieChart>
               <Pie data={data} dataKey="revenue" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={92} paddingAngle={3}>
                 {data.map((entry, index) => (
@@ -168,9 +165,8 @@ export function CategorySalesChart({ data }: { data: CategoryPoint[] }) {
               </Pie>
               <Tooltip formatter={(value) => formatNpr(Number(value))} />
             </PieChart>
-          </ResponsiveContainer>
-        ) : <EmptyChart />}
-      </div>
+        </SafeChartContainer>
+      ) : <div className="h-64 min-w-0 w-full"><EmptyChart /></div>}
       {data.length > 0 && (
         <ul className="mt-2 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
           {data.map((item, index) => (
@@ -189,9 +185,8 @@ export function CategorySalesChart({ data }: { data: CategoryPoint[] }) {
 export function ProductSalesChart({ data }: { data: ProductPoint[] }) {
   return (
     <Panel title="Best-selling products" description="Top products ranked by units sold.">
-      <div className="h-72 w-full">
-        {data.length ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {data.length ? (
+        <SafeChartContainer height={288}>
             <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 8, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
               <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -199,9 +194,8 @@ export function ProductSalesChart({ data }: { data: ProductPoint[] }) {
               <Tooltip formatter={(value) => numberFormatter.format(Number(value))} />
               <Bar dataKey="unitsSold" name="Units sold" fill="#548c81" radius={[0, 5, 5, 0]} />
             </BarChart>
-          </ResponsiveContainer>
-        ) : <EmptyChart />}
-      </div>
+        </SafeChartContainer>
+      ) : <div className="h-72 min-w-0 w-full"><EmptyChart /></div>}
     </Panel>
   );
 }
@@ -213,9 +207,8 @@ export function CustomerGrowthChart({ data }: { data: CustomerPoint[] }) {
   }));
   return (
     <Panel title="Customer growth" description="New customer accounts created each month.">
-      <div className="h-72 w-full">
-        {formatted.length ? (
-          <ResponsiveContainer width="100%" height="100%">
+      {formatted.length ? (
+        <SafeChartContainer height={288}>
             <BarChart data={formatted} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -223,9 +216,8 @@ export function CustomerGrowthChart({ data }: { data: CustomerPoint[] }) {
               <Tooltip formatter={(value) => numberFormatter.format(Number(value))} />
               <Bar dataKey="customers" name="New customers" fill="#d7a949" radius={[5, 5, 0, 0]} />
             </BarChart>
-          </ResponsiveContainer>
-        ) : <EmptyChart />}
-      </div>
+        </SafeChartContainer>
+      ) : <div className="h-72 min-w-0 w-full"><EmptyChart /></div>}
     </Panel>
   );
 }

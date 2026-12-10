@@ -117,7 +117,7 @@ export default function FooterContactPage() {
               <Input
                 id="contactEmail"
                 type="email"
-                placeholder="hello@alenacollection.com"
+                placeholder="alenakmaharjan999@gmail.com"
                 className="mt-2"
                 value={contact.email}
                 onChange={(e) => setContact({ ...contact, email: e.target.value })}
@@ -181,7 +181,7 @@ export default function FooterContactPage() {
                 <div>
                   <p className="text-xs font-medium text-foreground">Email</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {contact.email || "hello@alenacollection.com"}
+                    {contact.email || "alenakmaharjan999@gmail.com"}
                   </p>
                 </div>
               </div>

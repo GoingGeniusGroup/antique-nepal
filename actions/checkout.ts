@@ -212,6 +212,8 @@ export async function createOrder(data: {
               sku: item.productVariant?.sku || item.product.sku,
               quantity: item.quantity,
               price: item.price,
+              costPrice:
+                item.productVariant?.costPrice ?? item.product.costPrice,
               total: Number(item.price) * item.quantity,
             })),
           },

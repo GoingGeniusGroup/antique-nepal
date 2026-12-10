@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import footerConfig from "@/data/footer.json";
 
 type Settings = {
   general: { siteName?: string; logo?: string };
@@ -66,6 +67,24 @@ type Settings = {
   };
 };
 
+const defaultFooter: Settings["footer"] = {
+  brand: footerConfig.brand,
+  socials: [],
+  contact: footerConfig.contact,
+  newsletter: footerConfig.newsletter,
+  sections: footerConfig.sections.map((section, sectionIndex) => ({
+    id: `default-${section.id}`,
+    title: section.title,
+    displayOrder: sectionIndex,
+    links: section.links.map((link, linkIndex) => ({
+      id: `default-${section.id}-${link.id}`,
+      name: link.name,
+      href: link.href,
+      displayOrder: linkIndex,
+    })),
+  })),
+};
+
 type SettingsContextType = {
   settings: Settings;
   loading: boolean;
@@ -80,7 +99,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     general: {},
     hero: {},
     banner: {},
-    footer: {},
+    footer: defaultFooter,
     homepage: {},
   });
   const [loading, setLoading] = useState(true);
@@ -102,11 +121,21 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       }
       
       const siteSettings = await siteSettingsRes.json();
-      const footerData = await footerRes.json();
+      const footerData: Partial<Settings["footer"]> = await footerRes.json();
       
       setSettings({
         ...siteSettings,
-        footer: footerData,
+        footer: {
+          brand: footerData.brand ?? defaultFooter.brand,
+          socials: footerData.socials?.length
+            ? footerData.socials
+            : defaultFooter.socials,
+          contact: footerData.contact ?? defaultFooter.contact,
+          newsletter: footerData.newsletter ?? defaultFooter.newsletter,
+          sections: footerData.sections?.length
+            ? footerData.sections
+            : defaultFooter.sections,
+        },
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch settings");

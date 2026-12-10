@@ -51,25 +51,6 @@ export const Footer = () => {
     );
   }
 
-  if (
-    !footer?.brand &&
-    !footer?.contact &&
-    !footer?.newsletter &&
-    (!footer?.sections || footer.sections.length === 0)
-  ) {
-    return (
-      <footer className="bg-card border-t border-border">
-        <div className="container px-4 py-10 sm:px-6 sm:py-16">
-          <div className="flex items-center justify-center h-32">
-            <p className="text-muted-foreground">
-              Footer content not configured. Please add data in admin settings.
-            </p>
-          </div>
-        </div>
-      </footer>
-    );
-  }
-
   return (
     <footer className="bg-card border-t border-border">
       {/* Main Footer Content */}
@@ -80,7 +61,10 @@ export const Footer = () => {
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-linear-to-br from-primary to-secondary rounded-lg flex items-center justify-center relative overflow-hidden">
                 <Image
-                  src={footer?.brand?.logo || "/logo/alena-collection.svg"}
+                  src={
+                    footer?.brand?.logo ||
+                    "/sitelogo/1795511424907-alena%20collection%20logo.jpg"
+                  }
                   alt={footer?.brand?.name || "Alena Collection"}
                   width={48}
                   height={48}

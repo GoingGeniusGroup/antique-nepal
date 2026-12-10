@@ -60,7 +60,27 @@ export function ProductForm({ product, onChange }: Props) {
 
       <div>
         <Label className="text-gray-700 dark:text-gray-300">
-          Base stock (used when there are no active variants)
+          Cost price (NPR)
+        </Label>
+        <Input
+          type="number"
+          min="0"
+          step="0.01"
+          value={product.costPrice ?? ""}
+          onChange={(e) =>
+            onChange(
+              "costPrice",
+              e.target.value === "" ? null : Number(e.target.value)
+            )
+          }
+          placeholder="Optional; used for profit reporting"
+          className="bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+        />
+      </div>
+
+      <div>
+        <Label className="text-gray-700 dark:text-gray-300">
+          Default variant stock
         </Label>
         <Input
           type="number"

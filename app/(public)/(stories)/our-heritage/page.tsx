@@ -4,23 +4,15 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
-import paperTexture from "@/public/paper-texture.jpg";
-
 export default function Heritage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Hero Section */}
       <section className="relative pt-32 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <Image
-            src={paperTexture}
-            alt="Paper background texture"
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+        />
 
         <div className="container relative">
           <div className="max-w-4xl mx-auto text-center space-y-6">
@@ -56,8 +48,8 @@ export default function Heritage() {
               </div>
               <div className="relative aspect-video rounded-lg overflow-hidden shadow-elegant">
                 <Image
-                  src={paperTexture}
-                  alt="Textural inspiration for the collection"
+                  src="/images/products/kurthino7.jpg"
+                  alt="Kurthi top from Alena Collection"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
@@ -73,15 +65,15 @@ export default function Heritage() {
                   Pieces to Make Your Own
                 </h2>
                 <p className="text-lg text-muted-foreground leading-relaxed">
-                  From versatile dresses and coordinated sets to statement
-                  outerwear, each edit is selected to work across your wardrobe.
+                  From Kurthi Tops and coordinated Kurthi Sets to Cord Sets,
+                  Sweaters, and Hand Bags, each edit is selected for your wardrobe.
                 </p>
               </div>
 
               <div className="relative aspect-video rounded-lg overflow-hidden shadow-elegant md:order-1">
                 <Image
-                  src={paperTexture}
-                  alt="Collection inspiration"
+                  src="/images/products/kurthaset-8.jpg"
+                  alt="Kurthi set from Alena Collection"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"
@@ -105,8 +97,8 @@ export default function Heritage() {
               </div>
               <div className="relative aspect-video rounded-lg overflow-hidden shadow-elegant">
                 <Image
-                  src={paperTexture}
-                  alt="Details that inspire the collection"
+                  src="/images/products/handbag4.jpg"
+                  alt="Hand bag from Alena Collection"
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
                   className="object-cover"

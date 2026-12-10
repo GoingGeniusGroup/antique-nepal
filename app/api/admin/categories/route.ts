@@ -4,9 +4,13 @@ import { Prisma } from "@prisma/client";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 // Fetch all categories
 export async function GET(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { searchParams } = new URL(req.url);
   const page = Number(searchParams.get("page") || 1);
   const pageSize = Math.min(Number(searchParams.get("pageSize") || 10), 100);
@@ -43,6 +47,9 @@ export async function GET(req: NextRequest) {
 
 // Create Category
 export async function POST(req: NextRequest) {
+    const { response } = await requireAdminApi();
+    if (response) return response;
+
     try {
         const formData = await req.formData();
         const name = formData.get("name") as string;
@@ -104,6 +111,9 @@ export async function POST(req: NextRequest) {
 
 // Update Category
 export async function PUT(req: NextRequest) {
+    const { response } = await requireAdminApi();
+    if (response) return response;
+
     try {
         const id = req.nextUrl.searchParams.get("id");
         if (!id) {
@@ -165,6 +175,9 @@ export async function PUT(req: NextRequest) {
 
 // Delete Category
 export async function DELETE(req: NextRequest) {
+    const { response } = await requireAdminApi();
+    if (response) return response;
+
     try {
         const id = req.nextUrl.searchParams.get("id");
         if (!id) {

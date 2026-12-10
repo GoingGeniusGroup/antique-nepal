@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 import { sendReceiptForPaidOrder } from "@/lib/order-receipt";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 type EsewaCallback = {
   transaction_uuid: string;
@@ -117,28 +118,28 @@ function hasValidDevSignature(
   );
 }
 
-function redirectToCheckout(request: NextRequest) {
-  const baseUrl =
-    process.env.NODE_ENV === "development"
-      ? request.nextUrl.origin
-      : process.env.NEXT_PUBLIC_BASE_URL;
-  if (!baseUrl) {
-    return NextResponse.json(
-      { error: "Payment redirect URL is not configured" },
-      { status: 500 }
-    );
-  }
-
+function redirectToCheckout(baseUrl: string) {
   return NextResponse.redirect(
     new URL("/checkout?status=failed", baseUrl)
   );
 }
 
 export async function GET(request: NextRequest) {
+  let baseUrl: string;
+  try {
+    baseUrl = getAppBaseUrl();
+  } catch (error) {
+    console.error("eSewa payment redirect URL is not configured:", error);
+    return NextResponse.json(
+      { error: "Payment redirect URL is not configured" },
+      { status: 500 }
+    );
+  }
+
   try {
     const encodedData = request.nextUrl.searchParams.get("data");
     if (!encodedData || encodedData.length > 8192) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     let callback: unknown;
@@ -147,53 +148,49 @@ export async function GET(request: NextRequest) {
         Buffer.from(encodedData, "base64").toString("utf8")
       );
     } catch {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     if (!isEsewaCallback(callback) || callback.status !== "COMPLETE") {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     const hasDevFlag = request.nextUrl.searchParams.get("dev") === "1";
     if (hasDevFlag && process.env.NODE_ENV !== "development") {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     const isDevSimulation =
       process.env.NODE_ENV === "development" && hasDevFlag;
     if (isDevSimulation) {
       if (!hasValidDevSignature(callback, process.env.ESEWA_SECRET_KEY)) {
-        return redirectToCheckout(request);
+        return redirectToCheckout(baseUrl);
       }
     }
 
     const merchantCode = process.env.ESEWA_MERCHANT_CODE;
     const statusUrl = process.env.ESEWA_STATUS_URL;
-    const baseUrl =
-      process.env.NODE_ENV === "development"
-        ? request.nextUrl.origin
-        : process.env.NEXT_PUBLIC_BASE_URL;
-    if (!merchantCode || !baseUrl || callback.product_code !== merchantCode) {
-      return redirectToCheckout(request);
+    if (!merchantCode || callback.product_code !== merchantCode) {
+      return redirectToCheckout(baseUrl);
     }
     if (!isDevSimulation && !statusUrl) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     const separatorIndex = callback.transaction_uuid.lastIndexOf("-");
     if (separatorIndex <= 0) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     const orderId = callback.transaction_uuid.slice(0, separatorIndex);
     const timestamp = callback.transaction_uuid.slice(separatorIndex + 1);
     if (!/^\d+$/.test(timestamp)) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     const amountFromCallback = toMinorUnits(callback.total_amount);
     if (amountFromCallback === null) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     if (!isDevSimulation) {
@@ -213,7 +210,7 @@ export async function GET(request: NextRequest) {
         cache: "no-store",
       });
       if (!verificationResponse.ok) {
-        return redirectToCheckout(request);
+        return redirectToCheckout(baseUrl);
       }
 
       const verificationData: unknown = await verificationResponse.json();
@@ -221,7 +218,7 @@ export async function GET(request: NextRequest) {
         !isRecord(verificationData) ||
         verificationData.status !== "COMPLETE"
       ) {
-        return redirectToCheckout(request);
+        return redirectToCheckout(baseUrl);
       }
     }
 
@@ -296,7 +293,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!confirmation) {
-      return redirectToCheckout(request);
+      return redirectToCheckout(baseUrl);
     }
 
     if (confirmation === "newly-confirmed" || confirmation === "already-paid") {
@@ -316,6 +313,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(successUrl);
   } catch (error) {
     console.error("eSewa payment verification failed:", error);
-    return redirectToCheckout(request);
+    return redirectToCheckout(baseUrl);
   }
 }

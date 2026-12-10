@@ -111,7 +111,7 @@ The ordered category options in `data/category-options.ts`, also used as the acc
 | sweater | `sweater` |
 | hand bags | `hand-bags` |
 
-These values are application options/import constraints, not a Prisma enum or database seed: `Category` is a general-purpose table and the schema does not guarantee that all five rows exist. Bulk import upserts categories from the names and generates slugs from those names. Separately, `data/categories.ts` contains static sample categories (Dresses, Co-ord Sets, Outerwear, Tops), so consumers should distinguish those sample data from the five configured options.
+These values are application options/import constraints, not a Prisma enum or database seed: `Category` is a general-purpose table and the schema does not guarantee that all five rows exist. Bulk import upserts categories from the names and generates slugs from those names. `data/category-options.ts` is the canonical application list for storefront labels, images, and ordering.
 
 ## 5. API routes and endpoint specifications
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ function isPaymentStatus(value: string): value is PaymentStatus {
 }
 
 export async function GET(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { searchParams } = new URL(req.url);
   const requestedPage = Number(searchParams.get("page") || 1);
   const requestedPageSize = Number(searchParams.get("pageSize") || 10);
@@ -42,6 +46,7 @@ export async function GET(req: Request) {
   const order = searchParams.get("order") === "asc" ? "asc" : "desc";
   const requestedStatus = searchParams.get("status");
   const requestedPaymentStatus = searchParams.get("paymentStatus");
+  const deliveryPersonFilter = searchParams.get("deliveryPersonId");
 
   if (
     (requestedStatus && !isOrderStatus(requestedStatus)) ||
@@ -61,6 +66,11 @@ export async function GET(req: Request) {
   const where: Prisma.OrderWhereInput = {
     ...(status ? { status } : {}),
     ...(paymentStatus ? { paymentStatus } : {}),
+    ...(deliveryPersonFilter === "unassigned"
+      ? { deliveryPersonId: null }
+      : deliveryPersonFilter
+        ? { deliveryPersonId: deliveryPersonFilter }
+        : {}),
     ...(q
       ? {
           OR: [
@@ -104,6 +114,15 @@ export async function GET(req: Request) {
           status: true,
           paymentStatus: true,
           createdAt: true,
+          deliveryPersonId: true,
+          deliveredAt: true,
+          codCollectedAt: true,
+          deliveryPerson: {
+            select: { id: true, name: true, email: true },
+          },
+          codCollectedBy: {
+            select: { id: true, name: true, email: true },
+          },
           user: {
             select: {
               email: true,
@@ -129,6 +148,11 @@ export async function GET(req: Request) {
       paymentMethod: order.payments[0]?.paymentMethod ?? "",
       createdAt: order.createdAt,
       user: order.user,
+      deliveryPersonId: order.deliveryPersonId,
+      deliveryPerson: order.deliveryPerson,
+      deliveredAt: order.deliveredAt,
+      codCollectedBy: order.codCollectedBy,
+      codCollectedAt: order.codCollectedAt,
     }));
 
     return NextResponse.json({ page, pageSize, total, data });

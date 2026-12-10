@@ -3,8 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { productImagesSchema } from "@/app/validations/product/image/image-schema";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 export async function POST(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const parsed = productImagesSchema.safeParse(await req.json());
 

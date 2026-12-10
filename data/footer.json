@@ -1,9 +1,9 @@
 {
   "brand": {
     "name": "Alena Collection",
-    "logo": "/logo/alena-collection.svg",
+    "logo": "/sitelogo/1795511424907-alena%20collection%20logo.jpg",
     "tagline": "Effortless style, thoughtfully curated",
-    "description": "Discover modern womenswear, from versatile dresses and coordinated sets to statement outerwear."
+    "description": "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection."
   },
   "social": [
     {
@@ -43,23 +43,28 @@
         },
         {
           "id": 2,
-          "name": "Dresses",
-          "href": "/category"
+          "name": "Kurthi Tops",
+          "href": "/category/tops"
         },
         {
           "id": 3,
-          "name": "Co-ord Sets",
-          "href": "/category"
+          "name": "Kurthi Set",
+          "href": "/category/kurthi-set"
         },
         {
           "id": 4,
-          "name": "Outerwear",
-          "href": "/category"
+          "name": "Cord Set",
+          "href": "/category/cord-set"
         },
         {
           "id": 5,
-          "name": "Tops",
-          "href": "/category"
+          "name": "Sweater",
+          "href": "/category/sweater"
+        },
+        {
+          "id": 6,
+          "name": "Hand Bags",
+          "href": "/category/hand-bags"
         }
       ]
     },
@@ -148,7 +153,7 @@
     }
   ],
   "contact": {
-    "email": "hello@alenacollection.com",
+    "email": "alenakmaharjan999@gmail.com",
     "phone": "+977 9863678321",
     "address": "Thamel, Kathmandu, Nepal"
   },

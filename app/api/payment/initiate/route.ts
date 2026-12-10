@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { z } from "zod";
+import { getAppBaseUrl } from "@/lib/app-url";
 
 const initiationSchema = z.object({
   orderId: z.string().min(1),
@@ -56,8 +57,8 @@ export async function POST(req: Request) {
     const productCode = process.env.ESEWA_MERCHANT_CODE;
     const secretKey = process.env.ESEWA_SECRET_KEY;
     const formUrl = process.env.ESEWA_FORM_URL;
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
-    if (!productCode || !secretKey || !formUrl || !baseUrl) {
+    const baseUrl = getAppBaseUrl();
+    if (!productCode || !secretKey || !formUrl) {
       return NextResponse.json(
         { error: "eSewa payment is not configured" },
         { status: 500 }

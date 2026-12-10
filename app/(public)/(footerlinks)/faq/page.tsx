@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import {
   Accordion,
   AccordionContent,
@@ -8,7 +7,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { HelpCircle } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function FAQPage() {
   // 🗂️ Dictionary-style FAQ data
@@ -22,7 +20,7 @@ export default function FAQPage() {
       {
         question: "What styles do you offer?",
         answer:
-          "Explore dresses, co-ord sets, outerwear, and versatile tops selected for workdays, weekends, and special occasions.",
+          "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags for everyday wear and special occasions.",
       },
       {
         question: "How do I choose the right size?",
@@ -37,7 +35,7 @@ export default function FAQPage() {
       {
         question: "Do you offer custom orders?",
         answer:
-          "For product or order help, email hello@alenacollection.com and our team will be happy to assist.",
+          "For product or order help, email alenakmaharjan999@gmail.com and our team will be happy to assist.",
       },
       {
         question: "Are your products ethically made?",
@@ -83,15 +81,10 @@ export default function FAQPage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

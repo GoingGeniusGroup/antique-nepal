@@ -197,8 +197,8 @@ export const Sustainability = () => {
                   <p
                     className={`leading-relaxed mb-4 ${getThemeClass(theme, isReady, "text-muted-foreground", "text-neutral-400")}`}
                   >
-                    Find dresses, co-ord sets, outerwear, and everyday essentials
-                    selected to make getting dressed feel simple and considered.
+                    Find Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand
+                    Bags selected for easy everyday styling.
                   </p>
                   <p
                     className={`leading-relaxed ${getThemeClass(theme, isReady, "text-muted-foreground", "text-neutral-400")}`}
@@ -221,8 +221,8 @@ export const Sustainability = () => {
                     {[
                       "Versatile pieces for easy everyday styling",
                       "Modern silhouettes for a polished look",
-                      "Coordinated styles that work together",
-                      "Finishing layers for different occasions",
+                      "Coordinated Kurthi Sets and Cord Sets",
+                      "Sweaters and Hand Bags for finishing touches",
                     ].map((benefit, idx) => (
                       <li key={idx} className="flex items-start gap-3">
                         <div

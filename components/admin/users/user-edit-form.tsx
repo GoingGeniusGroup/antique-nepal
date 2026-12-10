@@ -92,6 +92,7 @@ export function UserEditForm({ user, onSave, onCancel }: UserEditFormProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={"ADMIN"}>Admin</SelectItem>
+              <SelectItem value={"DELIVERY"}>Delivery</SelectItem>
               <SelectItem value={"CUSTOMER"}>Customer</SelectItem>
             </SelectContent>
           </Select>

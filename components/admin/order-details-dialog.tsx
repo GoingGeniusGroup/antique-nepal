@@ -20,7 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatDate, getStatusColor } from "@/lib/admin-utils";
-import { Package, MapPin, CreditCard, User, Calendar, FileText } from "lucide-react";
+import { Package, MapPin, CreditCard, User, Calendar, FileText, Truck } from "lucide-react";
 import toast from "react-hot-toast";
 
 interface OrderItem {
@@ -62,6 +62,10 @@ interface OrderDetails {
   customerNote?: string;
   adminNote?: string;
   trackingNumber?: string;
+  deliveredAt: string | null;
+  codCollectedAt: string | null;
+  deliveryPerson: { id: string; name: string | null; email: string } | null;
+  codCollectedBy: { id: string; name: string | null; email: string } | null;
   createdAt: string;
   updatedAt: string;
   user: {
@@ -288,6 +292,32 @@ export function OrderDetailsDialog({
                 <Calendar className="h-4 w-4" /> Order Date
               </Label>
               <div className="mt-1 text-sm">{formatDate(order.createdAt)}</div>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <Label className="text-sm text-muted-foreground flex items-center gap-2">
+              <Truck className="h-4 w-4" /> Delivery and COD collection
+            </Label>
+            <div className="mt-2 space-y-1 text-sm">
+              <p>
+                Assigned to:{" "}
+                {order.deliveryPerson?.name || order.deliveryPerson?.email || "Unassigned"}
+              </p>
+              {order.deliveredAt && (
+                <p>Delivered: {formatDate(order.deliveredAt)}</p>
+              )}
+              {order.codCollectedBy && (
+                <p>
+                  COD collected by:{" "}
+                  {order.codCollectedBy.name || order.codCollectedBy.email}
+                  {order.codCollectedAt
+                    ? ` · ${formatDate(order.codCollectedAt)}`
+                    : ""}
+                </p>
+              )}
             </div>
           </div>
 

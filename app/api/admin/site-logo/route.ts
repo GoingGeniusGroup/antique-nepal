@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 export async function POST(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const formData = await req.formData();
     const file = formData.get("logo") as File | null;

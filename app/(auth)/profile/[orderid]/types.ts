@@ -17,7 +17,7 @@ type SerializableProductImage = Omit<ProductImage, "createdAt"> & {
 
 type SerializableOrderItem = Omit<
   OrderItem,
-  "price" | "total" | "createdAt"
+  "price" | "costPrice" | "total" | "createdAt"
 > & {
   price: number;
   total: number;

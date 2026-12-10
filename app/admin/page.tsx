@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/admin/page-header";
 import { PageTransition } from "@/components/admin/page-transition";
@@ -14,19 +15,21 @@ import {
 import Link from "next/link";
 import { formatCurrency, formatDate } from "@/lib/admin-utils";
 import { useSession } from "next-auth/react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  Legend,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-} from "recharts";
+
+const CategorySalesChart = dynamic(
+  () =>
+    import("@/components/admin/dashboard-charts").then(
+      (module) => module.CategorySalesChart
+    ),
+  { ssr: false }
+);
+const PopularProductsChart = dynamic(
+  () =>
+    import("@/components/admin/dashboard-charts").then(
+      (module) => module.PopularProductsChart
+    ),
+  { ssr: false }
+);
 
 /**
  * Admin Dashboard Page
@@ -70,14 +73,6 @@ type PopularProductStat = {
   cartCount: number;
   orderCount: number;
 };
-
-const CATEGORY_COLORS = [
-  "#3b82f6",
-  "#10b981",
-  "#f97316",
-  "#a855f7",
-  "#ef4444",
-];
 
 export default function AdminHomePage() {
   const { data: session } = useSession();
@@ -341,7 +336,7 @@ export default function AdminHomePage() {
               </h2>
             </div>
 
-            <div className="h-52">
+            <div className="h-52 min-w-0 w-full">
               {loading ? (
                 <div className="text-center py-6 text-muted-foreground dark:text-slate-400 text-sm">
                   Loading...
@@ -351,32 +346,7 @@ export default function AdminHomePage() {
                   No category sales data
                 </div>
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={topCategories}
-                      dataKey="totalSales"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      outerRadius="80%"
-                      label
-                    >
-                      {topCategories.map((entry, index) => (
-                        <Cell
-                          key={entry.id}
-                          fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(value) =>
-                        formatCurrency(String(value))
-                      }
-                    />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+                <CategorySalesChart data={topCategories} />
               )}
             </div>
           </Card>
@@ -389,7 +359,7 @@ export default function AdminHomePage() {
             </h2>
           </div>
 
-          <div className="h-64">
+          <div className="h-64 min-w-0 w-full">
             {loading ? (
               <div className="text-center py-6 text-muted-foreground dark:text-slate-400 text-sm">
                 Loading...
@@ -399,43 +369,7 @@ export default function AdminHomePage() {
                 No product engagement data
               </div>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={popularProducts}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis
-                    dataKey="name"
-                    tick={{ fontSize: 10 }}
-                    tickLine={false}
-                    axisLine={{ stroke: "#e5e7eb" }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 10 }}
-                    tickLine={false}
-                    axisLine={{ stroke: "#e5e7eb" }}
-                  />
-                  <Tooltip />
-                  <Legend />
-                  <Bar
-                    dataKey="orderCount"
-                    name="Ordered"
-                    fill="#3b82f6"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="cartCount"
-                    name="In Carts"
-                    fill="#22c55e"
-                    radius={[4, 4, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="wishlistCount"
-                    name="Wishlisted"
-                    fill="#f97316"
-                    radius={[4, 4, 0, 0]}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+              <PopularProductsChart data={popularProducts} />
             )}
           </div>
         </Card>

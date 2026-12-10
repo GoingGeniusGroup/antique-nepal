@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { variantUpdateSchema } from "@/app/validations/product/variant/variant-schema";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 // UPDATE VARIANT
 export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { params } = await context;
   const { id } = await params;
   try {
@@ -21,9 +25,21 @@ export async function PUT(
       );
     }
 
-    const updated = await prisma.productVariant.update({
-      where: { id },
-      data: parsed.data,
+    const updated = await prisma.$transaction(async (tx) => {
+      const variant = await tx.productVariant.update({
+        where: { id },
+        data: parsed.data,
+      });
+      await tx.inventory.upsert({
+        where: { productVariantId: variant.id },
+        create: {
+          productVariantId: variant.id,
+          quantity: 0,
+          reservedQuantity: 0,
+        },
+        update: {},
+      });
+      return variant;
     });
     revalidateTag("products", "max");
     return NextResponse.json({ updated });
@@ -41,6 +57,9 @@ export async function DELETE(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { params } = await context;
   const { id } = await params;
   try {

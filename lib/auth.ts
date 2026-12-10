@@ -126,19 +126,17 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       });
       return true;
     },
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user }) {
       const now = Math.floor(Date.now() / 1000);
       const maxAge = 60 * 60; // 1 hour
 
       // Initial sign-in
       if (user) {
         token.id = user.id;
+        if (user.email) token.email = user.email;
         token.name = user.name;
-        token.role = (user as any).role;
         token.image = user.image;
         token.exp = now + maxAge;
-        token.isActive = (user as any).isActive;
-        return token;
       }
 
       // If the token is expired, invalidate it.
@@ -146,35 +144,50 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return null;
       }
 
-      // On subsequent requests, fetch user data to keep the token fresh
-      // This also handles the case where user data might have changed in the DB
-      if (token.id) {
-        const dbUser = await prisma.user.findUnique({
-          where: { id: token.id as string },
+      // Resolve the canonical user record so Prisma role changes reach the token.
+      let dbUser = typeof token.id === "string"
+        ? await prisma.user.findUnique({
+            where: { id: token.id },
+          })
+        : null;
+
+      if (!dbUser && token.email) {
+        dbUser = await prisma.user.findUnique({
+          where: { email: token.email },
         });
-
-        // If user not found or is inactive, invalidate the session.
-        if (!dbUser || !dbUser.isActive) {
-          return null;
-        }
-
-        // Update token with fresh data from the database
-        token.name = dbUser.name;
-        token.role = dbUser.role;
-        token.image = dbUser.image;
-        token.isActive = dbUser.isActive;
-        // Extend the session expiration on activity
-        token.exp = now + maxAge;
       }
+
+      // If user not found or is inactive, invalidate the session.
+      if (!dbUser || !dbUser.isActive) {
+        return null;
+      }
+
+      // Update token with fresh data from the database
+      token.id = dbUser.id;
+      token.email = dbUser.email;
+      token.name = dbUser.name;
+      token.role = dbUser.role;
+      token.image = dbUser.image ?? undefined;
+      token.isActive = dbUser.isActive;
+      // Extend the session expiration on activity
+      token.exp = now + maxAge;
 
       return token;
     },
     async session({ session, token }) {
-      if (session.user && token.id) {
-        session.user.id = token.id as string;
-        (session.user as any).name = token.name;
-        (session.user as any).role = token.role;
-        session.user.image = token.image as string;
+      if (session.user) {
+        if (typeof token.id === "string") session.user.id = token.id;
+        if (token.email) session.user.email = token.email;
+        if (token.name) session.user.name = token.name;
+        if (
+          token.role === "ADMIN" ||
+          token.role === "CUSTOMER" ||
+          token.role === "DELIVERY"
+        ) {
+          session.user.role = token.role;
+        }
+        session.user.image =
+          typeof token.image === "string" ? token.image : null;
       }
       return session;
     },

@@ -6,34 +6,32 @@ import { Card } from "@/components/ui/card";
 import { NavigationLink } from "@/components/navigation-link";
 import { motion } from "framer-motion";
 
-import paperTexture from "@/public/paper-texture.jpg";
-
 const storyCategories = [
   {
     title: "The Alena Edit",
     description: "Discover the collection",
-    image: paperTexture,
+    image: "/images/products/kurthino7.jpg",
     href: "/our-heritage",
     gradient: "from-amber-500/20 to-orange-500/20",
   },
   {
     title: "Style Notes",
     description: "Ideas for every occasion",
-    image: paperTexture,
+    image: "/images/products/kurthaset-8.jpg",
     href: "/artisans",
     gradient: "from-blue-500/20 to-purple-500/20",
   },
   {
-    title: "Wardrobe Essentials",
-    description: "Build a versatile wardrobe",
-    image: paperTexture,
+    title: "The Collection",
+    description: "Explore Kurthi Tops, Sets, Sweaters, and Hand Bags",
+    image: "/images/products/cordset-01.jpg",
     href: "/sustainability",
     gradient: "from-emerald-500/20 to-teal-500/20",
   },
   {
     title: "Behind the Collection",
     description: "A closer look at our style",
-    image: paperTexture,
+    image: "/images/products/sweater1.jpg",
     href: "/workshop",
     gradient: "from-rose-500/20 to-pink-500/20",
   },
@@ -64,16 +62,10 @@ export default function StoriesHub() {
   return (
     <div className="min-h-screen bg-background">
       <section className="relative pt-32 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-5">
-          <Image
-            src={paperTexture}
-            alt="Paper background texture"
-            fill
-            sizes="100vw"
-            className="object-cover"
-            priority
-          />
-        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+        />
         <div className="container relative">
           <motion.div
             className="max-w-4xl mx-auto text-center space-y-6"
@@ -110,7 +102,7 @@ export default function StoriesHub() {
                     <div className="relative aspect-[4/3] overflow-hidden bg-gradient-subtle">
                       <Image
                         src={story.image}
-                        alt=""
+                        alt={story.title}
                         fill
                         sizes="(max-width: 768px) 100vw, 50vw"
                         className="object-cover group-hover:scale-110 transition-transform duration-700"

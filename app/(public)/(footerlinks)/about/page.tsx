@@ -1,10 +1,7 @@
 "use client";
 
-import Image from "next/image";
-
 import { Button } from "@/components/ui/button";
 import { Sparkles, Heart, Users, Leaf } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function AboutPage() {
   // 🗂️ Dictionary-style About page content
@@ -13,7 +10,7 @@ export default function AboutPage() {
       icon: Sparkles,
       title: "About Alena Collection",
       subtitle:
-        "Alena Collection brings together modern womenswear designed to make everyday dressing feel effortless, polished, and personal.",
+        "Alena Collection brings together Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags for effortless everyday style.",
     },
     mission: [
       {
@@ -39,7 +36,7 @@ export default function AboutPage() {
       heading: "Our Story",
       paragraphs: [
         "Alena Collection began with a simple vision: make it easier to find modern, feminine pieces that feel as good to wear as they look.",
-        "From versatile dresses and coordinated sets to statement outerwear, our collection is curated to help you create confident looks for work, weekends, and special moments.",
+        "Our collection of Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags helps you create confident looks for work, weekends, and special moments.",
         "We believe personal style should feel effortless. Each collection brings together wearable silhouettes, considered details, and pieces you can make your own.",
       ],
       button: {
@@ -54,15 +51,10 @@ export default function AboutPage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

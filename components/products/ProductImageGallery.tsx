@@ -45,6 +45,8 @@ export const ProductImageGallery = ({
           alt={images[selectedImage]?.altText || productName}
           width={500}
           height={500}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          priority
           className="w-full aspect-square object-cover transition-transform duration-500 cursor-pointer hover:scale-105"
         />
       </Card>
@@ -65,6 +67,7 @@ export const ProductImageGallery = ({
               alt={image.altText || `${productName} ${index + 1}`}
               width={150}
               height={150}
+              sizes="(min-width: 1024px) 16vw, 33vw"
               className="w-full aspect-square object-cover transition-transform duration-500 cursor-pointer hover:scale-110"
             />
           </button>

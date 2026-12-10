@@ -1,9 +1,6 @@
 "use client";
 
-import Image from "next/image";
-
 import { RefreshCw, Shield, CheckCircle } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 import { Button } from "@/components/ui/button";
 
 export default function ReturnsPage() {
@@ -47,7 +44,7 @@ export default function ReturnsPage() {
         title: "How to Return",
         content: "",
         list: [
-          "Contact our customer service at hello@alenacollection.com",
+          "Contact our customer service at alenakmaharjan999@gmail.com",
           "Provide your order number and reason for return",
           "Receive return authorization and shipping label",
           "Pack your item securely with all original materials",
@@ -81,15 +78,10 @@ export default function ReturnsPage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

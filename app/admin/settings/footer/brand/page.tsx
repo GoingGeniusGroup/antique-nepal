@@ -153,7 +153,7 @@ export default function FooterBrandPage() {
               </Label>
               <Textarea
                 id="brandDescription"
-                placeholder="Discover modern womenswear, from versatile dresses and coordinated sets to statement outerwear."
+                placeholder="Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection."
                 className="mt-2 min-h-[100px]"
                 value={brand.description}
                 onChange={(e) => setBrand({ ...brand, description: e.target.value })}
@@ -191,7 +191,7 @@ export default function FooterBrandPage() {
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-md">
                 {brand.description ||
-                  "Discover modern womenswear, from versatile dresses and coordinated sets to statement outerwear."}
+                  "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection."}
               </p>
             </div>
           </SettingsPreview>

@@ -6,6 +6,7 @@ import Papa from "papaparse";
 interface ProductRow {
   title: string;
   price: string;
+  costPrice?: string;
   stock: string;
   sku: string;
   category: string;
@@ -61,7 +62,7 @@ export function CsvImporter() {
     <div className="p-6 border rounded-xl bg-card text-card-foreground shadow-sm max-w-md">
       <h3 className="text-lg font-semibold mb-2">Bulk Product Import</h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Upload a CSV with <code>title</code>, <code>price</code>, <code>stock</code>, <code>sku</code>, <code>category</code>, <code>description</code>, and <code>image</code> headers. Images can use HTTP(S) URLs or local <code>/images/products/...</code> paths.
+        Upload a CSV with <code>title</code>, <code>price</code>, <code>stock</code>, <code>sku</code>, <code>category</code>, <code>description</code>, and <code>image</code> headers. Add optional <code>costPrice</code> to track profit. Images can use HTTP(S) URLs or local <code>/images/products/...</code> paths.
       </p>
 
       <input

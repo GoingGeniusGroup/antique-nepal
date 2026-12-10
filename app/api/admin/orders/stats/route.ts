@@ -1,14 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { Prisma } from "@prisma/client";
 import { unstable_cache } from "next/cache";
-
-interface OrderStatusGroup {
-  status: string;
-  _count: {
-    _all: number;
-  };
-}
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 /**
  * GET /api/admin/orders/stats
@@ -19,62 +12,43 @@ interface OrderStatusGroup {
  */
 const getAdminOrderStats = unstable_cache(
   async () => {
-    // Get all paid orders
-    const paidOrders = await prisma.order.findMany({
-      where: {
-        paymentStatus: "PAID",
-      },
-      select: {
-        id: true,
-        total: true,
-      },
-    });
+    const [
+      paidOrderSummary,
+      ordersByStatusRaw,
+      paidProductSales,
+      wishlistCounts,
+      cartCounts,
+    ] = await Promise.all([
+      prisma.order.aggregate({
+        where: { paymentStatus: "PAID" },
+        _sum: { total: true },
+        _count: { _all: true },
+      }),
+      prisma.order.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
+      prisma.orderItem.groupBy({
+        by: ["productId"],
+        where: { order: { paymentStatus: "PAID" } },
+        _sum: { total: true, quantity: true },
+      }),
+      prisma.wishlistItem.groupBy({
+        by: ["productId"],
+        _count: { _all: true },
+      }),
+      prisma.cartItem.groupBy({
+        by: ["productId"],
+        _sum: { quantity: true },
+      }),
+    ]);
 
-    // Calculate total income
-    const totalIncome = paidOrders.reduce((sum, order) => {
-      return sum + Number((order.total as unknown as Prisma.Decimal).toString());
-    }, 0);
-
-    // Aggregate orders by status for additional dashboard insights
-    const ordersByStatusRaw = await prisma.order.groupBy({
-      by: ["status"],
-      _count: {
-        _all: true,
-      },
-    });
-
-    const ordersByStatus = (
-      ordersByStatusRaw as unknown as OrderStatusGroup[]
-    ).map((item: OrderStatusGroup) => ({
+    const totalIncome = Number(paidOrderSummary._sum.total ?? 0);
+    const totalPaidOrders = paidOrderSummary._count._all;
+    const ordersByStatus = ordersByStatusRaw.map((item) => ({
       status: item.status,
       count: item._count._all,
     }));
-
-    // Get order items for paid orders and aggregate sales by category
-    const paidOrderItems = await prisma.orderItem.findMany({
-      where: {
-        order: {
-          paymentStatus: "PAID",
-        },
-      },
-      select: {
-        total: true,
-        product: {
-          select: {
-            categories: {
-              select: {
-                category: {
-                  select: {
-                    id: true,
-                    name: true,
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
 
     const categorySalesMap = new Map<
       string,
@@ -84,37 +58,6 @@ const getAdminOrderStats = unstable_cache(
       }
     >();
 
-    for (const item of paidOrderItems) {
-      const itemTotal = Number(
-        (item.total as unknown as Prisma.Decimal).toString()
-      );
-
-      const productCategories = item.product.categories;
-
-      if (!productCategories || productCategories.length === 0) {
-        continue;
-      }
-
-      for (const productCategory of productCategories) {
-        const category = productCategory.category;
-        if (!category) continue;
-
-        const existing = categorySalesMap.get(category.id) ?? {
-          name: category.name,
-          totalSales: 0,
-        };
-
-        existing.totalSales += itemTotal;
-        categorySalesMap.set(category.id, existing);
-      }
-    }
-
-    const topCategories = Array.from(categorySalesMap.entries())
-      .map(([id, value]) => ({ id, name: value.name, totalSales: value.totalSales }))
-      .sort((a, b) => b.totalSales - a.totalSales)
-      .slice(0, 5);
-
-    // Popular products based on wishlist, cart, and paid order activity
     const productStatsMap = new Map<
       string,
       {
@@ -124,14 +67,6 @@ const getAdminOrderStats = unstable_cache(
       }
     >();
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const wishlistCounts: any = await prisma.wishlistItem.groupBy({
-      by: ["productId"],
-      _count: {
-        _all: true,
-      },
-    });
-
     for (const item of wishlistCounts) {
       productStatsMap.set(item.productId, {
         wishlistCount: item._count._all,
@@ -140,14 +75,7 @@ const getAdminOrderStats = unstable_cache(
       });
     }
 
-    const cartItems = await prisma.cartItem.findMany({
-      select: {
-        quantity: true,
-        productId: true,
-      },
-    });
-
-    for (const item of cartItems) {
+    for (const item of cartCounts) {
       const productId = item.productId;
       const existing =
         productStatsMap.get(productId) ??
@@ -157,23 +85,11 @@ const getAdminOrderStats = unstable_cache(
           orderCount: 0,
         };
 
-      existing.cartCount += item.quantity;
+      existing.cartCount += item._sum.quantity ?? 0;
       productStatsMap.set(productId, existing);
     }
 
-    const orderItems = await prisma.orderItem.findMany({
-      where: {
-        order: {
-          paymentStatus: "PAID",
-        },
-      },
-      select: {
-        quantity: true,
-        productId: true,
-      },
-    });
-
-    for (const item of orderItems) {
+    for (const item of paidProductSales) {
       const productId = item.productId;
       const existing =
         productStatsMap.get(productId) ??
@@ -183,25 +99,56 @@ const getAdminOrderStats = unstable_cache(
           orderCount: 0,
         };
 
-      existing.orderCount += item.quantity;
+      existing.orderCount += item._sum.quantity ?? 0;
       productStatsMap.set(productId, existing);
     }
 
     const productIds = Array.from(productStatsMap.keys());
 
-    const products = await prisma.product.findMany({
-      where: {
-        id: {
-          in: productIds,
+    const [products, salesProducts] = await Promise.all([
+      prisma.product.findMany({
+        where: { id: { in: productIds } },
+        select: { id: true, name: true },
+      }),
+      prisma.product.findMany({
+        where: { id: { in: paidProductSales.map((sale) => sale.productId) } },
+        select: {
+          id: true,
+          categories: {
+            select: { category: { select: { id: true, name: true } } },
+          },
         },
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    });
+      }),
+    ]);
 
     const productNameMap = new Map(products.map((p) => [p.id, p.name]));
+    const salesCategories = new Map(
+      salesProducts.map((product) => [
+        product.id,
+        product.categories.map(({ category }) => category),
+      ])
+    );
+
+    for (const sale of paidProductSales) {
+      const itemTotal = Number(sale._sum.total ?? 0);
+      for (const category of salesCategories.get(sale.productId) ?? []) {
+        const existing = categorySalesMap.get(category.id) ?? {
+          name: category.name,
+          totalSales: 0,
+        };
+        existing.totalSales += itemTotal;
+        categorySalesMap.set(category.id, existing);
+      }
+    }
+
+    const topCategories = Array.from(categorySalesMap.entries())
+      .map(([id, value]) => ({
+        id,
+        name: value.name,
+        totalSales: value.totalSales,
+      }))
+      .sort((a, b) => b.totalSales - a.totalSales)
+      .slice(0, 5);
 
     const popularProducts = Array.from(productStatsMap.entries())
       .map(([id, stats]) => {
@@ -220,11 +167,17 @@ const getAdminOrderStats = unstable_cache(
       })
       .sort((a, b) => b.score - a.score)
       .slice(0, 5)
-      .map(({ score, ...rest }) => rest);
+      .map((category) => ({
+        id: category.id,
+        name: category.name,
+        wishlistCount: category.wishlistCount,
+        cartCount: category.cartCount,
+        orderCount: category.orderCount,
+      }));
 
     return {
       totalIncome,
-      totalPaidOrders: paidOrders.length,
+      totalPaidOrders,
       ordersByStatus,
       topCategories,
       popularProducts,
@@ -238,6 +191,9 @@ const getAdminOrderStats = unstable_cache(
 );
 
 export async function GET() {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const data = await getAdminOrderStats();
     return NextResponse.json(data);

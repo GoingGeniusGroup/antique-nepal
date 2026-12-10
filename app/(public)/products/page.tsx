@@ -154,7 +154,7 @@ const ProductsPage = () => {
     <main className="pt-16 md:pt-20 min-h-screen bg-[#f7f5f2] dark:bg-[#0a0a0a] relative">
       <ProductsBannerSection
         title="The Alena Collection"
-        subtitle="Discover chic dresses, co-ord sets, and modern outerwear for every occasion."
+        subtitle="Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags."
       />
 
       <div className="mx-auto flex w-full max-w-[90rem] flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:px-8">

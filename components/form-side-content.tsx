@@ -1,41 +1,39 @@
 "use client";
+
 import { motion } from "framer-motion";
+import { BadgeCheck, Sparkles } from "lucide-react";
 
 const SideContent = () => {
   return (
-    <div>
-      {/* background overlay */}
-      <div className="absolute inset-0 bg-white/30 dark:bg-black/50"></div>
+    <div className="relative z-10 flex w-full flex-col justify-between p-8 text-white sm:p-12 xl:p-16">
+      <motion.div
+        initial={{ opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6, ease: "easeOut" }}
+      >
+        <span className="inline-flex rounded-full border border-white/25 bg-white/10 px-4 py-2 font-inter text-xs font-semibold uppercase tracking-[0.2em] text-[#FAF7F2] backdrop-blur-sm">
+          Alena Collection
+        </span>
 
-      {/* text section */}
-      <div className="relative z-10 flex flex-col justify-center p-12 text-black dark:text-white space-y-6 max-w-md">
-        <motion.div
-          className="mb-4 flex justify-start items-center"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-        >
-          <motion.div
-            className="ml-1"
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            <span className="font-cinzel text-xl font-semibold">Alena Collection</span>
-          </motion.div>
-        </motion.div>
-
-        <h2 className="text-2xl font-cinzel font-semibold leading-relaxed text-black dark:text-white">
-          Elevate your style with thoughtfully curated dresses, co-ord sets, and modern layers.
+        <h2 className="mt-10 max-w-xl font-cinzel text-4xl font-medium leading-tight tracking-wide text-white xl:text-5xl">
+          Elevated Everyday
+          <span className="mt-2 block text-[#E7D7C2]">Wardrobe</span>
         </h2>
 
-        <p className="text-sm font-inter text-gray-700 dark:text-gray-200">
-          Sign in to start your journey with{" "}
-          <span className="font-medium font-cinzel text-black dark:text-white">
-            Alena Collection
-          </span>
-          .
+        <p className="mt-6 max-w-md font-inter text-base leading-7 text-white/85">
+          Curated Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags.
         </p>
+      </motion.div>
+
+      <div className="mt-14 flex flex-wrap gap-3 font-inter text-sm text-white/85">
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/10 px-4 py-2">
+          <Sparkles className="h-4 w-4 text-[#D8C7AD]" />
+          Thoughtfully curated
+        </span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/10 px-4 py-2">
+          <BadgeCheck className="h-4 w-4 text-[#D8C7AD]" />
+          Crafted with care
+        </span>
       </div>
     </div>
   );

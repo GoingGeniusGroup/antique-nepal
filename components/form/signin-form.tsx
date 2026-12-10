@@ -2,10 +2,10 @@
 
 import type React from "react";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { Label } from "../ui/label";
@@ -19,8 +19,6 @@ const SigninForm = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
   const router = useRouter();
-  const params = useSearchParams();
-  const error = params.get("error");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -36,11 +34,11 @@ const SigninForm = () => {
 
     setLoading(true);
 
-    const res: any = await signIn("credentials", {
+    const res = await signIn("credentials", {
       redirect: false,
       email,
       password,
-    } as any);
+    });
 
     setLoading(false);
     if (res?.error) {
@@ -55,30 +53,40 @@ const SigninForm = () => {
       toast.error(message);
     } else {
       setErrors({});
-      toast.success(res.message ?? "Logged in successfully");
-      router.push("/");
+      const successMessage =
+        res && "message" in res && typeof res.message === "string"
+          ? res.message
+          : "Logged in successfully";
+      toast.success(successMessage);
+      const session = await getSession();
+      const destination =
+        session?.user?.role === "ADMIN"
+          ? "/admin"
+          : session?.user?.role === "DELIVERY"
+            ? "/delivery"
+            : "/";
+      router.push(destination);
     }
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen px-4 py-6 sm:py-8 text-foreground  dark:text-foreground">
-      {/* <div> */}
-      <div className="w-full max-w-md p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col justify-center items-center text-2xl sm:text-3xl text-primary font-bold mb-6">
-          <h1 className="text-4xl font-cinzel font-bold text-primary mb-2">
-            welcome back
+    <div className="w-full space-y-7 rounded-3xl border border-[#4A3525]/10 bg-white p-6 text-[#2B211B] shadow-xl shadow-[#4A3525]/10 sm:p-10 dark:border-white/10 dark:bg-[#211B17] dark:text-[#FAF7F2]">
+        <div className="mb-6 text-center">
+          <h1 className="mb-2 font-cinzel text-3xl font-semibold tracking-wide text-[#4A3525] dark:text-[#F1E6D8]">
+            Welcome Back
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            Sign in to your account to continue
+          <p className="text-sm text-[#6B5A4D] dark:text-[#C7B9AA]">
+            Sign in to your account
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label className="text-sm font-semibold mb-1">
+            <Label htmlFor="email" className="mb-1 text-sm font-semibold text-[#4A3525] dark:text-[#F1E6D8]">
               Email <span className="text-destructive">*</span>
             </Label>
             <Input
+              id="email"
               name="email"
               type="email"
               placeholder="you@example.com"
@@ -91,10 +99,10 @@ const SigninForm = () => {
                   return next;
                 });
               }}
-              className={`bg-card text-foreground placeholder:text-muted-foreground transition-all ${
+              className={`h-12 rounded-xl bg-white text-[#2B211B] placeholder:text-[#8A7B6F] dark:bg-[#17130F] dark:text-[#FAF7F2] dark:placeholder:text-[#9E9184] border-[#4A3525]/20 focus-visible:border-[#4A3525] focus-visible:ring-[#4A3525]/20 dark:border-white/15 dark:focus-visible:border-[#D8C7AD] dark:focus-visible:ring-[#D8C7AD]/20 ${
                 errors.email
                   ? "border-destructive border-2 focus:border-destructive"
-                  : "border-border focus:border-primary"
+                  : ""
               }`}
             />
             <p className="text-xs text-destructive mt-1 h-4">{errors.email}</p>
@@ -108,7 +116,7 @@ const SigninForm = () => {
               </Label>
               <Link
                 href="/forgot-password"
-                className="text-sm text-blue-700 hover:text-primary-glow transition-smooth"
+                className="text-sm font-medium text-[#4A3525] underline-offset-4 hover:underline dark:text-[#E7D7C2]"
               >
                 Forgot password?
               </Link>
@@ -129,10 +137,10 @@ const SigninForm = () => {
                     return next;
                   });
                 }}
-                className={`w-full pr-10 bg-card text-foreground placeholder:text-muted-foreground transition-all ${
+                className={`h-12 w-full rounded-xl border-[#4A3525]/20 bg-white pr-10 text-[#2B211B] placeholder:text-[#8A7B6F] focus-visible:border-[#4A3525] focus-visible:ring-[#4A3525]/20 dark:border-white/15 dark:bg-[#17130F] dark:text-[#FAF7F2] dark:placeholder:text-[#9E9184] dark:focus-visible:border-[#D8C7AD] dark:focus-visible:ring-[#D8C7AD]/20 ${
                   errors.password
                     ? "border-destructive border-2 focus:border-destructive"
-                    : "border-border focus:border-primary"
+                    : ""
                 }`}
                 aria-invalid={errors.password ? "true" : "false"}
                 aria-describedby="password-error"
@@ -141,7 +149,7 @@ const SigninForm = () => {
               <button
                 type="button"
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute inset-y-0 right-3 flex items-center px-2 text-muted-foreground"
+                className="absolute inset-y-0 right-3 flex items-center px-2 text-[#6B5A4D] hover:text-[#4A3525] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A3525]/30 dark:text-[#C7B9AA] dark:hover:text-white"
                 onClick={() => setShowPassword((prev) => !prev)}
               >
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -160,7 +168,7 @@ const SigninForm = () => {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full bg-primary hover:bg-primary/90 text-primary-foreground font-sans font-semibold py-3 px-4 rounded transition-all duration-200 mt-6 flex items-center justify-center gap-2 ${
+            className={`mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#4A3525] px-4 py-3 font-sans font-semibold text-white transition-colors duration-200 hover:bg-[#3B5943] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A3525]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#211B17] ${
               loading ? "opacity-70 cursor-not-allowed" : ""
             }`}
           >
@@ -177,8 +185,8 @@ const SigninForm = () => {
         {/* OR divider */}
         <div className="flex items-center my-6">
           <span className="grow h-px bg-border"></span>
-          <span className="px-3 text-muted-foreground uppercase text-xs">
-            OR
+          <span className="px-3 text-[#7D6E61] uppercase text-[11px] font-medium tracking-[0.16em] dark:text-[#B9AA99]">
+            OR CONTINUE WITH
           </span>
           <span className="grow h-px bg-border"></span>
         </div>
@@ -189,18 +197,15 @@ const SigninForm = () => {
           <FacebookSigninButton />
         </div>
 
-        {/* Register Link */}
-        <p className="text-center text-sm text-primary cursor-default">
-          Don't have an account?{" "}
+        <p className="text-center text-sm text-[#6B5A4D] dark:text-[#C7B9AA]">
+          Don&apos;t have an account?{" "}
           <Link
-            type="button"
-            href={"/register"}
-            className="text-blue-700 hover:text-primary-glow transition-smooth underline cursor-pointer"
+            href="/register"
+            className="font-semibold text-[#4A3525] underline underline-offset-4 hover:text-[#3B5943] dark:text-[#E7D7C2] dark:hover:text-white"
           >
-            Register
+            Create an account
           </Link>
         </p>
-      </div>
     </div>
   );
 };

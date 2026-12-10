@@ -2,6 +2,7 @@ import {
   BadgeDollarSign,
   PackageCheck,
   ShoppingCart,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { CustomerGrowthChart, RevenueOrdersChart, CategorySalesChart, ProductSalesChart } from "@/components/admin/statistics/dashboard-charts";
@@ -15,9 +16,16 @@ export const dynamic = "force-dynamic";
 
 function GrowthDescription({ metric }: { metric: GrowthMetric }) {
   if (metric.previous === 0) {
-    return <span>{metric.current > 0 ? "New this month · compared with the same period last month" : "No activity this month"}</span>;
+    return (
+      <span>
+        {metric.current !== 0
+          ? "New this month · compared with the same period last month"
+          : "No activity this month"}
+      </span>
+    );
   }
-  const change = ((metric.current - metric.previous) / metric.previous) * 100;
+  const change =
+    ((metric.current - metric.previous) / Math.abs(metric.previous)) * 100;
   const sign = change > 0 ? "+" : "";
   const color = change > 0 ? "text-emerald-700 dark:text-emerald-300" : change < 0 ? "text-rose-700 dark:text-rose-300" : "";
   return (
@@ -39,13 +47,34 @@ export default async function StatisticsDashboardPage() {
           title="Statistics Dashboard"
           description="A clear view of sales, customers, and inventory performance."
         />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <StatCard
             title="Total Revenue"
             value={`NPR ${data.metrics.revenue.toLocaleString("en-NP", { maximumFractionDigits: 0 })}`}
             description={<GrowthDescription metric={data.growth.revenue} />}
             icon={BadgeDollarSign}
             accent="bg-amber-500/10 text-amber-700 dark:text-amber-300"
+          />
+          <StatCard
+            title="Total Profit"
+            value={
+              data.costCoverage.trackedItems > 0
+                ? `NPR ${data.metrics.profit.toLocaleString("en-NP", { maximumFractionDigits: 0 })}`
+                : "—"
+            }
+            description={
+              <>
+                <span>
+                  {data.metrics.profitMargin === null
+                    ? "Margin unavailable"
+                    : `Margin ${data.metrics.profitMargin.toFixed(1)}% of tracked sales`}
+                  {" · "}
+                </span>
+                <GrowthDescription metric={data.growth.profit} />
+              </>
+            }
+            icon={TrendingUp}
+            accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
           />
           <StatCard
             title="Total Orders"
@@ -69,6 +98,13 @@ export default async function StatisticsDashboardPage() {
             accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
           />
         </div>
+        <p className="-mt-3 text-xs text-muted-foreground">
+          Profit and margin include only paid order items with a saved cost.
+          {" "}{data.costCoverage.untrackedItems.toLocaleString("en-NP")} paid item
+          {" "}{data.costCoverage.untrackedItems === 1 ? "line" : "lines"}{" "}
+          ({`NPR ${data.costCoverage.untrackedRevenue.toLocaleString("en-NP", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`})
+          have no cost snapshot and are excluded.
+        </p>
 
         <RevenueOrdersChart data={data.revenueTrend} />
 

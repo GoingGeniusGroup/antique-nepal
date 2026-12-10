@@ -3,17 +3,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import Image from "next/image";
 import { Mail, Phone, Plus } from "lucide-react";
 import Link from "next/link";
 import { formatNpr } from "@/lib/utils";
 import type {
-  Order,
   User as PrismaUser,
   Address,
-  OrderItem,
-  ProductVariant,
-  ProductImage,
   Payment,
 } from "@prisma/client";
 
@@ -59,62 +54,24 @@ type SerializableAddress = Omit<Address, "createdAt" | "updatedAt"> & {
   updatedAt: string;
 };
 
-type SerializableProductImage = Omit<ProductImage, "createdAt"> & {
-  createdAt: string;
-};
-
-type SerializableOrderItem = Omit<
-  OrderItem,
-  "price" | "total" | "createdAt"
-> & {
-  price: number;
+type SerializableOrder = {
+  id: string;
+  orderNumber: string;
+  status: string;
   total: number;
   createdAt: string;
-  product: { images: SerializableProductImage[] };
-  productVariant: Pick<ProductVariant, "color" | "size"> | null;
-};
-
-type SerializableOrder = Omit<
-  Order,
-  | "subtotal"
-  | "shippingCost"
-  | "shippingFee"
-  | "discountAmount"
-  | "tax"
-  | "total"
-  | "createdAt"
-  | "updatedAt"
-  | "stockDeductedAt"
-  | "stockRestoredAt"
-  | "receiptEmailSentAt"
-  | "receiptEmailSendingAt"
-> & {
-  subtotal: number;
-  shippingCost: number;
-  shippingFee: number;
-  discountAmount: number;
-  tax: number;
-  total: number;
-  createdAt: string;
-  updatedAt: string;
-  stockDeductedAt: string | null;
-  stockRestoredAt: string | null;
-  receiptEmailSentAt: string | null;
-  receiptEmailSendingAt: string | null;
-  items: SerializableOrderItem[];
   payments: Pick<Payment, "paymentMethod" | "status">[];
 };
 
-export type UserWithRelations = Omit<
+export type UserWithRelations = Pick<
   PrismaUser,
-  "createdAt" | "updatedAt" | "emailVerified" | "verificationExpiry"
+  "id" | "name" | "email" | "phone" | "image"
 > & {
   createdAt: string;
-  updatedAt: string;
-  emailVerified: string | null;
-  verificationExpiry: string | null;
   orders: SerializableOrder[];
   addresses: SerializableAddress[];
+  orderCount: number;
+  orderPage: number;
 };
 
 type ProfileContentProps = {
@@ -239,14 +196,14 @@ const getStatusBadge = (status: string) => {
 
 export default function ProfileContent({ user, onEdit }: ProfileContentProps) {
   const router = useRouter();
-  const [currentPage, setCurrentPage] = useState(1);
+  const currentPage = user.orderPage;
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>(
     user.addresses || []
   );
   const [isAddAddressOpen, setIsAddAddressOpen] = useState(false);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const ORDERS_PER_PAGE = 5;
-  
+
   const recentOrders = user.orders || [];
 
   useEffect(() => {
@@ -317,11 +274,8 @@ export default function ProfileContent({ user, onEdit }: ProfileContentProps) {
     }
   };
   
-  const totalPages = Math.ceil(recentOrders.length / ORDERS_PER_PAGE);
-  const paginatedOrders = recentOrders.slice(
-    (currentPage - 1) * ORDERS_PER_PAGE,
-    currentPage * ORDERS_PER_PAGE
-  );
+  const totalPages = Math.ceil(user.orderCount / ORDERS_PER_PAGE);
+  const paginatedOrders = recentOrders;
 
   return (
     <div className="min-h-screen bg-gradient-subtle">
@@ -402,7 +356,7 @@ export default function ProfileContent({ user, onEdit }: ProfileContentProps) {
                     Total Orders
                   </p>
                   <h3 className="text-3xl font-bold">
-                    {recentOrders.length}
+                    {user.orderCount}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-2">
                     Lifetime purchases
@@ -492,27 +446,35 @@ export default function ProfileContent({ user, onEdit }: ProfileContentProps) {
                   {/* Pagination */}
                   {totalPages > 1 && (
                     <div className="flex items-center justify-center gap-2 pt-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                        disabled={currentPage === 1}
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                        Previous
-                      </Button>
+                      {currentPage === 1 ? (
+                        <Button variant="outline" size="sm" disabled>
+                          <ChevronLeft className="h-4 w-4" />
+                          Previous
+                        </Button>
+                      ) : (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/profile?page=${currentPage - 1}`}>
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous
+                          </Link>
+                        </Button>
+                      )}
                       <span className="text-sm text-muted-foreground px-4">
                         Page {currentPage} of {totalPages}
                       </span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                        disabled={currentPage === totalPages}
-                      >
-                        Next
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
+                      {currentPage === totalPages ? (
+                        <Button variant="outline" size="sm" disabled>
+                          Next
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/profile?page=${currentPage + 1}`}>
+                            Next
+                            <ChevronRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                      )}
                     </div>
                   )}
                 </CardContent>

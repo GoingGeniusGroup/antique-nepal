@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-api-auth";
 
 export async function GET() {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const brand = await prisma.footerBrand.findFirst({
       where: { isActive: true },
@@ -14,6 +18,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const body = await req.json();
     
@@ -41,6 +48,9 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const body = await req.json();
     

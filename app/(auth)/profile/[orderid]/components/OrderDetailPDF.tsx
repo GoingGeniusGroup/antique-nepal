@@ -10,7 +10,7 @@ function getPdfSafeImageUrl(rawUrl?: string | null): string | null {
   const baseUrl =
     typeof window !== "undefined"
       ? window.location.origin
-      : process.env.NEXT_PUBLIC_BASE_URL;
+      : process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL;
   let baseOrigin: string | null = null;
   if (baseUrl) {
     try {
@@ -88,6 +88,13 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         alignItems: 'center',
         marginBottom: 20,
+    },
+    brand: {
+        fontSize: 11,
+        fontFamily: 'Helvetica-Bold',
+        color: '#6B7280',
+        letterSpacing: 1.5,
+        marginBottom: 4,
     },
     title: {
         fontSize: 28,
@@ -201,7 +208,10 @@ const OrderDetailPDF = ({
   <Document>
     <Page size="A4" style={styles.page}>
         <View style={styles.header}>
-            <Text style={styles.title}>Order Details</Text>
+            <View>
+                <Text style={styles.brand}>ALENA COLLECTION</Text>
+                <Text style={styles.title}>Order Receipt</Text>
+            </View>
         </View>
 
         {/* Order Header */}
@@ -231,7 +241,10 @@ const OrderDetailPDF = ({
                     return (
                         <View key={item.id} style={styles.itemRow}>
                             {safeImageUrl ? (
-                                <Image style={styles.itemImage} src={safeImageUrl} />
+                                <Image
+                                    style={styles.itemImage}
+                                    src={safeImageUrl}
+                                />
                             ) : (
                                 <View style={styles.itemImagePlaceholder} />
                             )}

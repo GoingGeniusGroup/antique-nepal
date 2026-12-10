@@ -2,6 +2,11 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
+import {
+  calculateGrossProfitMinor,
+  profitMarginPercent,
+  toMinorUnits,
+} from "@/lib/profit";
 
 const MONTHS_TO_SHOW = 12;
 
@@ -13,15 +18,24 @@ export type GrowthMetric = {
 export type StatisticsDashboardData = {
   metrics: {
     revenue: number;
+    profit: number;
+    profitMargin: number | null;
     orders: number;
     activeProducts: number;
     customers: number;
   };
   growth: {
     revenue: GrowthMetric;
+    profit: GrowthMetric;
     orders: GrowthMetric;
     activeProducts: GrowthMetric;
     customers: GrowthMetric;
+  };
+  costCoverage: {
+    trackedItems: number;
+    untrackedItems: number;
+    trackedRevenue: number;
+    untrackedRevenue: number;
   };
   revenueTrend: Array<{ date: string; revenue: number; orders: number }>;
   customerGrowth: Array<{ month: string; customers: number }>;
@@ -63,6 +77,27 @@ function dateKey(date: Date) {
 
 function decimalToNumber(value: { toString(): string } | null | undefined) {
   return value ? Number(value.toString()) : 0;
+}
+
+function profitFromGroups(
+  groups: Array<{
+    price: Prisma.Decimal;
+    costPrice: Prisma.Decimal | null;
+    _sum: { quantity: number | null };
+  }>
+) {
+  return (
+    groups.reduce(
+      (sum, group) =>
+        sum +
+        (calculateGrossProfitMinor(
+          group.price,
+          group.costPrice,
+          group._sum.quantity ?? 0
+        ) ?? 0),
+      0
+    ) / 100
+  );
 }
 
 function addGrowthValue(
@@ -107,6 +142,32 @@ export async function getStatisticsDashboardData(): Promise<StatisticsDashboardD
     _sum: { total: true },
     _count: { _all: true },
   });
+  const paidProfitGroupsQuery = prisma.orderItem.groupBy({
+    by: ["price", "costPrice"],
+    where: { order: { paymentStatus: "PAID" } },
+    _sum: { quantity: true, total: true },
+    _count: { _all: true },
+  });
+  const currentProfitGroupsQuery = prisma.orderItem.groupBy({
+    by: ["price", "costPrice"],
+    where: {
+      order: {
+        paymentStatus: "PAID",
+        createdAt: { gte: thisMonthStart, lt: now },
+      },
+    },
+    _sum: { quantity: true, total: true },
+  });
+  const previousProfitGroupsQuery = prisma.orderItem.groupBy({
+    by: ["price", "costPrice"],
+    where: {
+      order: {
+        paymentStatus: "PAID",
+        createdAt: { gte: previousMonthStart, lt: previousComparableEnd },
+      },
+    },
+    _sum: { quantity: true, total: true },
+  });
 
   const [
     lifetimeRevenue,
@@ -121,6 +182,9 @@ export async function getStatisticsDashboardData(): Promise<StatisticsDashboardD
     lowStockInventory,
     baseStockProducts,
     customerSales,
+    paidProfitGroups,
+    currentProfitGroups,
+    previousProfitGroups,
   ] = await Promise.all([
     prisma.order.aggregate({
       where: { paymentStatus: "PAID" },
@@ -186,7 +250,32 @@ export async function getStatisticsDashboardData(): Promise<StatisticsDashboardD
       },
     }),
     customerSalesQuery,
+    paidProfitGroupsQuery,
+    currentProfitGroupsQuery,
+    previousProfitGroupsQuery,
   ]);
+
+  let totalProfitMinor = 0;
+  let trackedRevenueMinor = 0;
+  let untrackedRevenueMinor = 0;
+  let trackedItems = 0;
+  let untrackedItems = 0;
+  for (const group of paidProfitGroups) {
+    if (group.costPrice === null) {
+      untrackedItems += group._count._all;
+      untrackedRevenueMinor += toMinorUnits(group._sum.total);
+      continue;
+    }
+
+    trackedItems += group._count._all;
+    trackedRevenueMinor += toMinorUnits(group._sum.total);
+    totalProfitMinor +=
+      calculateGrossProfitMinor(
+        group.price,
+        group.costPrice,
+        group._sum.quantity ?? 0
+      ) ?? 0;
+  }
 
   const topCustomerSales = customerSales
     .sort(
@@ -328,14 +417,29 @@ export async function getStatisticsDashboardData(): Promise<StatisticsDashboardD
   return {
     metrics: {
       revenue: decimalToNumber(lifetimeRevenue._sum.total),
+      profit: totalProfitMinor / 100,
+      profitMargin: profitMarginPercent(
+        totalProfitMinor,
+        trackedRevenueMinor
+      ),
       orders: totalOrders,
       activeProducts,
       customers: totalCustomers,
+    },
+    costCoverage: {
+      trackedItems,
+      untrackedItems,
+      trackedRevenue: trackedRevenueMinor / 100,
+      untrackedRevenue: untrackedRevenueMinor / 100,
     },
     growth: {
       revenue: {
         current: revenueFor(thisMonthStart, now),
         previous: revenueFor(previousMonthStart, previousComparableEnd),
+      },
+      profit: {
+        current: profitFromGroups(currentProfitGroups),
+        previous: profitFromGroups(previousProfitGroups),
       },
       orders: {
         current: orderCountFor(thisMonthStart, now),

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import db from "@/lib/prisma";
+import { requireAdminApi } from "@/lib/admin-api-auth";
+import { ensureDefaultProductInventory } from "@/lib/product-inventory";
 
 const ALLOWED_CATEGORIES = ["tops", "kurthi set", "cord set", "sweater", "hand bags"] as const;
 
@@ -39,6 +41,14 @@ const productImageSchema = z
 const productRowSchema = z.object({
   title: z.string().trim().min(1, "Title is required"),
   price: z.coerce.number().positive("Price must be a positive number"),
+  costPrice: z.preprocess(
+    (value) =>
+      value === null ||
+      (typeof value === "string" && value.trim() === "")
+        ? undefined
+        : value,
+    z.coerce.number().nonnegative("Cost price cannot be negative").optional()
+  ),
   stock: z.coerce.number().int().nonnegative("Stock cannot be negative"),
   sku: z.string().trim().min(1, "SKU is required"),
   category: z.string().trim().toLowerCase().pipe(z.enum(ALLOWED_CATEGORIES)),
@@ -49,6 +59,9 @@ const productRowSchema = z.object({
 const bulkImportSchema = z.array(productRowSchema);
 
 export async function POST(req: Request) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const body = await req.json();
 
@@ -112,6 +125,9 @@ export async function POST(req: Request) {
               name: item.title,
               slug,
               price: item.price,
+              ...(item.costPrice !== undefined
+                ? { costPrice: item.costPrice }
+                : {}),
               stockQuantity: item.stock,
               sku: item.sku,
               description: item.description,
@@ -121,6 +137,9 @@ export async function POST(req: Request) {
             update: {
               name: item.title,
               price: item.price,
+              ...(item.costPrice !== undefined
+                ? { costPrice: item.costPrice }
+                : {}),
               stockQuantity: item.stock,
               description: item.description,
               ...(item.image ? { image: item.image } : {}),
@@ -134,31 +153,11 @@ export async function POST(req: Request) {
       const variants = await Promise.all(
         products.map(async (product) => {
           const item = itemsBySku.get(product.sku)!;
-          const variant = await tx.productVariant.upsert({
-            where: { sku: item.sku },
-            create: {
-              productId: product.id,
-              sku: item.sku,
-              name: "Default",
-              price: item.price,
-              isActive: true,
-            },
-            update: {
-              productId: product.id,
-              name: "Default",
-              price: item.price,
-              isActive: true,
-            },
-            select: { id: true },
-          });
-
-          await tx.inventory.upsert({
-            where: { productVariantId: variant.id },
-            create: {
-              productVariantId: variant.id,
-              quantity: item.stock,
-            },
-            update: { quantity: item.stock },
+          await ensureDefaultProductInventory(tx, {
+            productId: product.id,
+            productSku: item.sku,
+            price: item.price,
+            quantity: item.stock,
           });
 
           return { product, item };

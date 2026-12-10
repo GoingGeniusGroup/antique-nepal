@@ -11,10 +11,17 @@ export async function GET(
 ) {
   const { slug } = await params;
   const { searchParams } = new URL(req.url);
-  const page = parseInt(searchParams.get("page") || "1");
-  const perPage = parseInt(
-    searchParams.get("perPage") || String(PRODUCTS_PER_PAGE)
+  const requestedPage = Number.parseInt(searchParams.get("page") || "1", 10);
+  const requestedPerPage = Number.parseInt(
+    searchParams.get("perPage") || String(PRODUCTS_PER_PAGE),
+    10
   );
+  const page =
+    Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const perPage =
+    Number.isFinite(requestedPerPage) && requestedPerPage > 0
+      ? Math.min(requestedPerPage, 100)
+      : PRODUCTS_PER_PAGE;
   const searchQuery = searchParams.get("searchQuery") || "";
   const inStockOnly = searchParams.get("inStockOnly") === "true";
   const sortBy = searchParams.get("sortBy") || "newest";
@@ -79,41 +86,41 @@ export async function GET(
                 ? { name: "asc" }
                 : { createdAt: "desc" };
 
-        const totalProducts = await prisma.product.count({
-          where: whereClause,
-        });
-        const products = await prisma.product.findMany({
-          where: whereClause,
-          skip: (page - 1) * perPage,
-          take: perPage,
-          orderBy,
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            description: true,
-            price: true,
-            isActive: true,
-            stockQuantity: true,
-            images: {
-              select: { url: true, altText: true, isPrimary: true },
-            },
-            variants: {
-              where: { isActive: true },
-              select: {
-                id: true,
-                sku: true,
-                name: true,
-                price: true,
-                color: true,
-                size: true,
-                inventory: {
-                  select: { quantity: true, reservedQuantity: true },
+        const [totalProducts, products] = await Promise.all([
+          prisma.product.count({ where: whereClause }),
+          prisma.product.findMany({
+            where: whereClause,
+            skip: (page - 1) * perPage,
+            take: perPage,
+            orderBy,
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              description: true,
+              price: true,
+              isActive: true,
+              stockQuantity: true,
+              images: {
+                select: { url: true, altText: true, isPrimary: true },
+              },
+              variants: {
+                where: { isActive: true },
+                select: {
+                  id: true,
+                  sku: true,
+                  name: true,
+                  price: true,
+                  color: true,
+                  size: true,
+                  inventory: {
+                    select: { quantity: true, reservedQuantity: true },
+                  },
                 },
               },
             },
-          },
-        });
+          }),
+        ]);
 
         return {
           status: 200,

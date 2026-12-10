@@ -12,40 +12,19 @@ import { Stats } from "@/components/landing/Stats";
 import { Sustainability } from "@/components/landing/Sustainability";
 
 import { WhyChoose } from "@/components/landing/why-choose";
+import { auth } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import {
+  getHomepageSpotlightProducts,
+} from "@/lib/get-featured-products";
 
 export default async function Home() {
-  const baseUrl = process.env.NEXTAUTH_URL;
-  const [popularRes, bestSellerRes, latestRes] = await Promise.all([
-    fetch(`${baseUrl}/api/products/popular`, {
-      next: { tags: ["featured-products"] },
-    }),
-    fetch(`${baseUrl}/api/products/best-seller`, {
-      next: { tags: ["featured-products"] },
-    }),
-    fetch(`${baseUrl}/api/products/latest`, {
-      next: { tags: ["featured-products"] },
-    }),
-  ]);
+  const session = await auth();
+  if (session?.user?.role === "ADMIN") redirect("/admin");
+  if (session?.user?.role === "DELIVERY") redirect("/delivery");
 
-  const [popularProduct, bestSellerProduct, latestProduct] = await Promise.all([
-    popularRes.json(),
-    bestSellerRes.json(),
-    latestRes.json(),
-  ]);
-
-  const featuredProducts: FeaturedProduct[] = [];
-
-  if (bestSellerProduct) {
-    featuredProducts.push(bestSellerProduct);
-  }
-
-  if (latestProduct) {
-    featuredProducts.push(latestProduct);
-  }
-
-  if (popularProduct) {
-    featuredProducts.push(popularProduct);
-  }
+  const featuredProducts: FeaturedProduct[] =
+    await getHomepageSpotlightProducts();
   return (
     <div className="pt-16 md:pt-20">
       <Hero />

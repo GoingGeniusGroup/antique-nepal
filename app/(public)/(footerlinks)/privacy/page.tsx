@@ -1,9 +1,6 @@
 "use client";
 
-import Image from "next/image";
-
 import { Shield } from "lucide-react";
-import paperTexture from "@/public/paper-texture.jpg";
 
 export default function PrivacyPage() {
   const privacy = [
@@ -30,7 +27,7 @@ export default function PrivacyPage() {
     {
       title: "Your Rights",
       content:
-        "You have the right to access, correct, and delete your personal information. You can review and update your information by logging into your account. You can also request that we delete your information by contacting us at hello@alenacollection.com.",
+        "You have the right to access, correct, and delete your personal information. You can review and update your information by logging into your account. You can also request that we delete your information by contacting us at alenakmaharjan999@gmail.com.",
     },
     {
       title: "Data Security",
@@ -48,16 +45,10 @@ export default function PrivacyPage() {
       <main className="flex-grow pt-20">
         {/* Hero Section */}
         <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 opacity-10">
-            <Image
-              src={paperTexture}
-              alt="Paper texture background"
-              fill
-              sizes="100vw"
-              className="object-cover"
-              priority
-            />
-          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-neutral-50 via-white to-emerald-50/40 dark:from-neutral-950 dark:via-neutral-900 dark:to-emerald-950/20"
+          />
 
           <div className="relative container mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center">

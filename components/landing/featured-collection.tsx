@@ -34,7 +34,7 @@ export interface FeaturedProduct {
   name: string;
   price: number;
   images: { url: string }[];
-  description: string;
+  description: string | null;
   tag?: string;
   slug?: string;
   popularityScore?: number;
@@ -110,7 +110,7 @@ export function FeaturedCollection({ products }: { products: FeaturedProduct[] }
                 : "text-neutral-600"
             }`}
           >
-            {homepage?.featuredDescription || "Discover modern wardrobe essentials and polished styles for every occasion"}
+            {homepage?.featuredDescription || "Shop Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags."}
           </p>
         </motion.div>
 
@@ -126,10 +126,10 @@ export function FeaturedCollection({ products }: { products: FeaturedProduct[] }
               <ProductCard
                 id={product.id}
                 title={product.name}
-                price={product.price.toString()}
+                price={product.price}
                 img={product.images?.[0]?.url || "/product_placeholder.jpeg"}
                 tag={product.tag}
-                description={product.description}
+                description={product.description ?? undefined}
               />
             </motion.div>
           ))}

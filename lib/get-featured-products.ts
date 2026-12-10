@@ -16,6 +16,142 @@ const formatImageUrl = (url: string | undefined) => {
   return cleanUrl.startsWith("http") ? cleanUrl : `/${cleanUrl}`;
 };
 
+const normalizeCategory = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const spotlightCategories = [
+  {
+    label: "Kurthi Set",
+    matches: new Set(["kurthiset"]),
+  },
+  {
+    label: "Hand Bag",
+    matches: new Set(["handbags", "handbag"]),
+  },
+  {
+    label: "Coat",
+    matches: new Set(["coat", "ladiescoat", "coats"]),
+  },
+] as const;
+
+export async function getHomepageSpotlightProducts() {
+  return unstable_cache(
+    async () => {
+      try {
+        const productsQuery = {
+          where: { isActive: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            price: true,
+            description: true,
+            isFeatured: true,
+            viewCount: true,
+            createdAt: true,
+            images: {
+              take: 1,
+              where: { url: { not: "" } },
+              orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }],
+              select: { url: true },
+            },
+            categories: {
+              select: {
+                category: {
+                  select: { name: true, slug: true },
+                },
+              },
+            },
+            _count: { select: { wishlistItems: true } },
+          },
+        } satisfies Prisma.ProductFindManyArgs;
+
+        const [products, reviewRatings] = await Promise.all([
+          prisma.product.findMany(productsQuery),
+          prisma.review.groupBy({
+            by: ["productId"],
+            _avg: { rating: true },
+            _count: { _all: true },
+          }),
+        ]);
+        const reviewStats = new Map(
+          reviewRatings.map((review) => [
+            review.productId,
+            {
+              count: review._count._all,
+              averageRating: review._avg.rating ?? 0,
+            },
+          ])
+        );
+        const rankedProducts = products
+          .map((product) => {
+            const review = reviewStats.get(product.id);
+            const popularityScore =
+              product.viewCount * WEIGHTS.VIEW_COUNT +
+              product._count.wishlistItems * WEIGHTS.WISHLIST_COUNT +
+              (review?.count ?? 0) * WEIGHTS.REVIEW_COUNT +
+              (review?.averageRating ?? 0) * WEIGHTS.AVERAGE_RATING;
+
+            return { ...product, popularityScore };
+          })
+          .sort(
+            (a, b) =>
+              Number(b.isFeatured) - Number(a.isFeatured) ||
+              b.popularityScore - a.popularityScore ||
+              b.createdAt.getTime() - a.createdAt.getTime() ||
+              a.id.localeCompare(b.id)
+          );
+
+        const selectedIds = new Set<string>();
+
+        return spotlightCategories.flatMap((slot) => {
+          const matchesSlot = (product: (typeof rankedProducts)[number]) =>
+            product.categories.some(({ category }) =>
+              [category.name, category.slug].some((value) =>
+                slot.matches.has(normalizeCategory(value))
+              )
+            );
+          const product =
+            rankedProducts.find(
+              (candidate) =>
+                !selectedIds.has(candidate.id) && matchesSlot(candidate)
+            ) ?? rankedProducts.find((candidate) => !selectedIds.has(candidate.id));
+
+          if (!product) return [];
+          selectedIds.add(product.id);
+
+          const fallbackCategory = product.categories[0]?.category.name;
+          const tag = matchesSlot(product)
+            ? slot.label
+            : fallbackCategory || "Featured";
+
+          return [
+            {
+              id: product.id,
+              name: product.name,
+              slug: product.slug,
+              price: Number(product.price),
+              description: product.description,
+              images: product.images.map((image) => ({
+                url: formatImageUrl(image.url),
+              })),
+              popularityScore: product.popularityScore,
+              tag,
+            },
+          ];
+        });
+      } catch (error) {
+        console.error("[GET_HOMEPAGE_SPOTLIGHT_PRODUCTS_ERROR]", error);
+        return [];
+      }
+    },
+    ["homepage-spotlight-products"],
+    {
+      revalidate: 3600,
+      tags: ["products"],
+    }
+  )();
+}
+
 export async function getPopularProduct() {
   return unstable_cache(async () => {
     try {
@@ -23,41 +159,45 @@ export async function getPopularProduct() {
       where: {
         isActive: true,
       },
-      include: {
-        reviews: {
-          select: {
-            rating: true,
-          },
-        },
-        wishlistItems: {
-          select: {
-            id: true,
-          },
-        },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        price: true,
+        description: true,
+        viewCount: true,
         images: {
           take: 1,
           where: { url: { not: "" } },
           orderBy: [{ isPrimary: "desc" }, { displayOrder: "asc" }],
           select: { url: true },
         },
+        _count: { select: { wishlistItems: true } },
       },
     } satisfies Prisma.ProductFindManyArgs;
 
-    type ProductWithPopularityInputs = Prisma.ProductGetPayload<
-      typeof productsQuery
-    >;
-    const products: ProductWithPopularityInputs[] =
-      await prisma.product.findMany(productsQuery);
+    const [products, reviewRatings] = await Promise.all([
+      prisma.product.findMany(productsQuery),
+      prisma.review.groupBy({
+        by: ["productId"],
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+    ]);
+    const reviewStats = new Map(
+      reviewRatings.map((review) => [
+        review.productId,
+        {
+          count: review._count._all,
+          averageRating: review._avg.rating ?? 0,
+        },
+      ])
+    );
 
     const productsWithPopularity = products.map((product) => {
-      const reviewCount = product.reviews.length;
-      const averageRating =
-        reviewCount > 0
-          ? product.reviews.reduce((acc, review) => acc + review.rating, 0) /
-            reviewCount
-          : 0;
-
-      const wishlistCount = product.wishlistItems.length;
+      const { count: reviewCount = 0, averageRating = 0 } =
+        reviewStats.get(product.id) ?? {};
+      const wishlistCount = product._count.wishlistItems;
 
       const popularityScore =
         (product.viewCount || 0) * WEIGHTS.VIEW_COUNT +
@@ -103,24 +243,25 @@ export async function getPopularProduct() {
 export async function getBestSellerProduct() {
   return unstable_cache(async () => {
     try {
-        const bestSeller = (await prisma.orderItem.groupBy({
+        const bestSeller = await prisma.orderItem.groupBy({
           by: ["productId"] as const,
           _sum: {
             quantity: true,
           },
-        }))
-          .sort(
-            (a, b) =>
-              (b._sum.quantity ?? 0) - (a._sum.quantity ?? 0),
-          )
-          .slice(0, 1);
+          orderBy: { _sum: { quantity: "desc" } },
+          take: 1,
+        });
     
         if (bestSeller.length > 0 && bestSeller[0].productId) {
           const productQuery = {
             where: {
               id: bestSeller[0].productId,
             },
-            include: {
+            select: {
+              id: true,
+              name: true,
+              price: true,
+              description: true,
               images: {
                 take: 1,
                 where: { url: { not: "" } },
@@ -171,7 +312,11 @@ export async function getLatestProduct() {
       orderBy: {
         createdAt: "desc",
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        description: true,
         images: {
           take: 1,
           where: { url: { not: "" } },

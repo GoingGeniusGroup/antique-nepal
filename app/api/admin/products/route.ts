@@ -4,6 +4,8 @@ import { Prisma } from "@prisma/client";
 import { AddProductSchema } from "@/app/validations/product/product-schema";
 import { success, ZodError } from "zod";
 import { revalidateTag } from "next/cache";
+import { requireAdminApi } from "@/lib/admin-api-auth";
+import { ensureDefaultProductInventory } from "@/lib/product-inventory";
 
 // helper to generate slug
 function generateSlug(name: string) {
@@ -16,6 +18,9 @@ function generateSlug(name: string) {
 
 // Fetch all products
 export async function GET(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   const { searchParams } = new URL(req.url);
   const page = Number(searchParams.get("page") || 1);
   const pageSize = Math.min(Number(searchParams.get("pageSize") || 10), 100);
@@ -41,7 +46,11 @@ export async function GET(req: NextRequest) {
       include: {
         categories: { include: { category: true } },
         images: true,
-        variants: true,
+        variants: {
+          include: {
+            inventory: { select: { quantity: true } },
+          },
+        },
         reviews: true,
         wishlistItems: true,
       },
@@ -54,6 +63,9 @@ export async function GET(req: NextRequest) {
   const safe = data.map((p) => ({
     ...p,
     price: (p.price as unknown as Prisma.Decimal).toString(),
+    stockQuantity:
+      p.variants.find((variant) => variant.name === "Default")?.inventory
+        ?.quantity ?? p.stockQuantity,
     categories:
       p.categories?.map((pc) => ({
         id: pc.category.id,
@@ -66,6 +78,9 @@ export async function GET(req: NextRequest) {
 
 // Create Products
 export async function POST(req: NextRequest) {
+  const { response } = await requireAdminApi();
+  if (response) return response;
+
   try {
     const body = await req.json();
     const data = AddProductSchema.parse(body);
@@ -91,11 +106,22 @@ export async function POST(req: NextRequest) {
     }
 
     // Create product
-    const product = await prisma.product.create({
-      data: {
-        ...data,
-        slug,
-      },
+    const product = await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          ...data,
+          slug,
+        },
+      });
+
+      await ensureDefaultProductInventory(tx, {
+        productId: created.id,
+        productSku: created.sku,
+        price: created.price,
+        quantity: created.stockQuantity,
+      });
+
+      return created;
     });
     revalidateTag("products", "max");
     return NextResponse.json({ success: true, product }, { status: 201 });
