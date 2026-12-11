@@ -16,7 +16,10 @@ import {
   incrementProductView,
   type ProductData,
 } from "@/actions/products";
-import { addGuestCartItem } from "@/lib/client-cart";
+import {
+  addGuestCartItem,
+  updateStoredCartCount,
+} from "@/lib/client-cart";
 
 interface Wishlist {
   id: string;
@@ -230,6 +233,8 @@ const ProductDetailClient = ({
       return;
     }
 
+    updateStoredCartCount(qty, true);
+
     try {
       setIsAddingToCart(true);
       const res = await fetch("/api/cart", {
@@ -243,36 +248,24 @@ const ProductDetailClient = ({
       });
 
       if (!res.ok) {
-        let errorMessage = "Failed to add to cart";
-        try {
-          const response: unknown = await res.json();
-          if (
-            typeof response === "object" &&
-            response !== null &&
-            "error" in response &&
-            typeof response.error === "string" &&
-            response.error.trim()
-          ) {
-            errorMessage = response.error;
-          }
-        } catch (error) {
-          console.error("Failed to read add-to-cart error response:", error);
-        }
+        const response: unknown = await res.json().catch(() => null);
+        const errorMessage =
+          typeof response === "object" &&
+          response !== null &&
+          "error" in response &&
+          typeof response.error === "string" &&
+          response.error.trim()
+            ? response.error
+            : "Failed to add to cart";
         toast.error(errorMessage);
+        updateStoredCartCount(-qty);
         return;
       }
-
-      // Update cart count in localStorage
-      const currentCount = Number.parseInt(
-        localStorage.getItem("cartCount") || "0"
-      );
-      localStorage.setItem("cartCount", (currentCount + qty).toString());
-      localStorage.removeItem("cartVisited");
-      window.dispatchEvent(new Event("storage"));
 
       toast.success("Added to cart!");
       setQuantity(1);
     } catch (error) {
+      updateStoredCartCount(-qty);
       console.error("Error adding to cart:", error);
       toast.error(
         error instanceof Error ? error.message : "Failed to add to cart"

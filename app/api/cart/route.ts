@@ -29,21 +29,25 @@ export async function GET() {
 
     const cart = await prisma.cart.findFirst({
       where: { userId },
-      include: {
+      select: {
         items: {
-          include: {
+          select: {
+            id: true,
+            price: true,
+            quantity: true,
             product: {
-              include: {
+              select: {
+                name: true,
+                price: true,
                 images: {
                   take: 1,
                   orderBy: { isPrimary: "desc" },
+                  select: { url: true },
                 },
               },
             },
             productVariant: {
               select: {
-                name: true,
-                sku: true,
                 color: true,
                 size: true,
                 price: true,
@@ -96,15 +100,30 @@ export async function POST(req: NextRequest) {
     }
 
     const { productId, variantId, quantity } = parsedBody.data;
-    const product = await prisma.product.findUnique({
-      where: { id: productId },
-      include: {
-        variants: {
-          where: { isActive: true },
-          include: { inventory: true },
+    const [product, cart] = await Promise.all([
+      prisma.product.findUnique({
+        where: { id: productId },
+        select: {
+          isActive: true,
+          stockQuantity: true,
+          price: true,
+          variants: {
+            where: { isActive: true },
+            select: {
+              id: true,
+              price: true,
+              inventory: {
+                select: { quantity: true, reservedQuantity: true },
+              },
+            },
+          },
         },
-      },
-    });
+      }),
+      prisma.cart.findFirst({
+        where: { userId },
+        select: { id: true },
+      }),
+    ]);
 
     if (!product || !product.isActive) {
       return NextResponse.json(
@@ -140,10 +159,6 @@ export async function POST(req: NextRequest) {
         )
       : product.stockQuantity;
     const price = variant?.price ?? product.price;
-    const cart = await prisma.cart.findFirst({
-      where: { userId },
-    });
-
     const existingItem = cart
       ? await prisma.cartItem.findFirst({
           where: {
@@ -151,6 +166,7 @@ export async function POST(req: NextRequest) {
             productId,
             productVariantId: variant?.id ?? null,
           },
+          select: { id: true, quantity: true },
         })
       : null;
     const requestedQuantity = (existingItem?.quantity ?? 0) + quantity;
@@ -223,9 +239,15 @@ export async function PUT(req: NextRequest) {
     const { cartItemId, quantity } = parsedBody.data;
     const existingItem = await prisma.cartItem.findFirst({
       where: { id: cartItemId, cart: { userId } },
-      include: {
+      select: {
         product: { select: { stockQuantity: true, isActive: true } },
-        productVariant: { include: { inventory: true } },
+        productVariant: {
+          select: {
+            inventory: {
+              select: { quantity: true, reservedQuantity: true },
+            },
+          },
+        },
       },
     });
 

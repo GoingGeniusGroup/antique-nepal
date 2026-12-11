@@ -180,6 +180,7 @@ export function CategoryForm({ category, onSave }: Props) {
                 alt="Category preview"
                 width={200}
                 height={200}
+                sizes="200px"
                 unoptimized={previewUrl.startsWith("blob:")}
                 className="object-cover rounded-md"
               />

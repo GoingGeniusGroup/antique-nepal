@@ -185,6 +185,7 @@ export function DeliveryDashboard() {
                 alt=""
                 width={44}
                 height={44}
+                sizes="44px"
                 className="h-10 w-10 shrink-0 rounded-md object-contain sm:h-11 sm:w-11"
               />
               <div className="min-w-0">

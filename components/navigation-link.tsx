@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useNavigation } from "@/contexts/navigation-context";
-import { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-interface NavigationLinkProps {
+type NavigationLinkProps = Omit<
+  ComponentProps<typeof Link>,
+  "href" | "children" | "onClick"
+> & {
   href: string;
   children: ReactNode;
-  className?: string;
   onClick?: () => void;
-  [key: string]: any;
-}
+};
 
 export function NavigationLink({
   href,
@@ -27,7 +28,13 @@ export function NavigationLink({
   };
 
   return (
-    <Link href={href} className={className} onClick={handleClick} {...props}>
+    <Link
+      href={href}
+      prefetch={true}
+      className={className}
+      onClick={handleClick}
+      {...props}
+    >
       {children}
     </Link>
   );

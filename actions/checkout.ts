@@ -67,12 +67,34 @@ export async function createOrder(data: {
     // Get cart with items
     const cart = await prisma.cart.findFirst({
       where: { userId },
-      include: {
+      select: {
+        id: true,
         items: {
-          include: {
-            product: true,
+          select: {
+            productId: true,
+            productVariantId: true,
+            quantity: true,
+            product: {
+              select: {
+                name: true,
+                sku: true,
+                costPrice: true,
+                price: true,
+                stockQuantity: true,
+                isActive: true,
+              },
+            },
             productVariant: {
-              include: { inventory: true },
+              select: {
+                name: true,
+                sku: true,
+                costPrice: true,
+                price: true,
+                isActive: true,
+                inventory: {
+                  select: { quantity: true, reservedQuantity: true },
+                },
+              },
             },
           },
         },
@@ -281,12 +303,20 @@ export async function getCart() {
 
     const cart = await prisma.cart.findFirst({
       where: { userId: session.user.id },
-      include: {
+      select: {
         items: {
-          include: {
+          select: {
+            id: true,
+            quantity: true,
             product: {
-              include: {
-                images: true,
+              select: {
+                name: true,
+                price: true,
+                images: {
+                  take: 1,
+                  orderBy: { isPrimary: "desc" },
+                  select: { url: true },
+                },
               },
             },
             productVariant: {

@@ -1,9 +1,6 @@
 import { CallToAction } from "@/components/landing/CallToAction";
 import { FAQ } from "@/components/landing/FAQ";
-import {
-  FeaturedCollection,
-  FeaturedProduct,
-} from "@/components/landing/featured-collection";
+import { FeaturedCollection } from "@/components/landing/featured-collection";
 import Heritage from "@/components/landing/Heritage";
 
 import { Hero } from "@/components/landing/Hero";
@@ -19,12 +16,13 @@ import {
 } from "@/lib/get-featured-products";
 
 export default async function Home() {
-  const session = await auth();
+  const [session, featuredProducts] = await Promise.all([
+    auth(),
+    getHomepageSpotlightProducts(),
+  ]);
   if (session?.user?.role === "ADMIN") redirect("/admin");
   if (session?.user?.role === "DELIVERY") redirect("/delivery");
 
-  const featuredProducts: FeaturedProduct[] =
-    await getHomepageSpotlightProducts();
   return (
     <div className="pt-16 md:pt-20">
       <Hero />

@@ -11,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import toast from "react-hot-toast";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { formatNpr } from "@/lib/utils";
+import { updateStoredCartCount } from "@/lib/client-cart";
 
 // ---------------------- TYPES ----------------------
 interface CartItem {
@@ -44,6 +45,7 @@ interface CartApiResponse {
 }
 
 const ITEMS_PER_PAGE = 2;
+const EMPTY_ITEMS: CartItem[] = [];
 
 // ---------------------- FETCHER ----------------------
 const fetcher = async (url: string): Promise<{ items: CartItem[] }> => {
@@ -73,7 +75,7 @@ const Cart = ({ userId }: { userId: string }) => {
     fetcher
   );
 
-  const items = data?.items || [];
+  const items = data?.items ?? EMPTY_ITEMS;
   const [currentPage, setCurrentPage] = useState(1);
   const [loadingMap, setLoadingMap] = useState<
     Record<string, LoadingButton | null>
@@ -112,29 +114,44 @@ const Cart = ({ userId }: { userId: string }) => {
     try {
       setLoadingMap((prev) => ({ ...prev, [id]: button }));
 
-      // Optimistic update
       mutate(
         (data) => ({
-          items: data!.items.map((i) =>
+          items: (data?.items ?? []).map((i) =>
             i.id === id ? { ...i, quantity: newQuantity } : i
           ),
         }),
-        false // <-- don't revalidate yet
+        false
       );
+      updateStoredCartCount(change);
 
-      await fetch("/api/cart", {
+      const response = await fetch("/api/cart", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cartItemId: id, quantity: newQuantity }),
       });
+      if (!response.ok) {
+        throw new Error("Failed to update cart.");
+      }
 
       toast.success("Cart updated successfully!");
-
-      // Optionally revalidate in background
-      mutate();
-    } catch {
-      toast.error("Failed to update cart.");
-      mutate(); // rollback if failed
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update cart."
+      );
+      mutate(
+        (currentData) =>
+          currentData
+            ? {
+                items: currentData.items.map((currentItem) =>
+                  currentItem.id === id
+                    ? { ...currentItem, quantity: item.quantity }
+                    : currentItem
+                ),
+              }
+            : currentData,
+        false
+      );
+      updateStoredCartCount(-change);
     } finally {
       setLoadingMap((prev) => ({ ...prev, [id]: null }));
     }
@@ -150,43 +167,48 @@ const Cart = ({ userId }: { userId: string }) => {
     if (!itemToDelete) return;
 
     const id = itemToDelete;
+    const item = items.find((cartItem) => cartItem.id === id);
+    if (!item) return;
 
-    // Optimistically update UI
-    const previousData = data; // keep backup for rollback
+    const previousIndex = items.findIndex((cartItem) => cartItem.id === id);
     mutate(
       (currData) => ({
-        items: currData!.items.filter((item) => item.id !== id),
+        items: (currData?.items ?? []).filter((item) => item.id !== id),
       }),
-      false // don't revalidate yet
+      false
     );
+    updateStoredCartCount(-item.quantity, true);
 
     setShowDeleteDialog(false);
-    toast.success("Item removed successfully!");
     setLoadingMap((prev) => ({ ...prev, [id]: "remove" }));
 
     try {
-      // Send DELETE request in background
-      await fetch("/api/cart", {
+      const response = await fetch("/api/cart", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ cartItemId: id }),
       });
-
-      // Update localStorage count
-      const currentCount = parseInt(localStorage.getItem("cartCount") || "0");
-      localStorage.setItem(
-        "cartCount",
-        Math.max(0, currentCount - 1).toString()
+      if (!response.ok) {
+        throw new Error("Failed to remove item.");
+      }
+      toast.success("Item removed successfully!");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to remove item."
       );
-      localStorage.removeItem("cartVisited");
-      window.dispatchEvent(new Event("storage"));
+      mutate(
+        (currentData) => {
+          if (!currentData || currentData.items.some((cartItem) => cartItem.id === id)) {
+            return currentData;
+          }
 
-      // Revalidate in background
-      mutate();
-    } catch {
-      // Rollback if failed
-      toast.error("Failed to remove item.");
-      mutate(previousData, false);
+          const restoredItems = [...currentData.items];
+          restoredItems.splice(Math.min(previousIndex, restoredItems.length), 0, item);
+          return { items: restoredItems };
+        },
+        false
+      );
+      updateStoredCartCount(item.quantity);
     } finally {
       setLoadingMap((prev) => ({ ...prev, [id]: null }));
 
@@ -233,7 +255,7 @@ const Cart = ({ userId }: { userId: string }) => {
                   Hand Bags at Alena Collection.
                 </p>
                 <Button asChild size="lg">
-                  <Link href="/products">Browse Products</Link>
+                  <Link href="/products" prefetch={true}>Browse Products</Link>
                 </Button>
               </div>
             ) : (
@@ -423,13 +445,13 @@ const Cart = ({ userId }: { userId: string }) => {
                         size="lg"
                         asChild
                       >
-                        <Link href="/checkout">
+                        <Link href="/checkout" prefetch={true}>
                           <ShoppingBag className="h-5 w-5 mr-2" /> Proceed to
                           Checkout
                         </Link>
                       </Button>
                       <Button variant="outline" className="w-full" asChild>
-                        <Link href="/products">Continue Shopping</Link>
+                        <Link href="/products" prefetch={true}>Continue Shopping</Link>
                       </Button>
                     </div>
 

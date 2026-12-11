@@ -129,6 +129,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async jwt({ token, user }) {
       const now = Math.floor(Date.now() / 1000);
       const maxAge = 60 * 60; // 1 hour
+      const refreshInterval = 5 * 60;
 
       // Initial sign-in
       if (user) {
@@ -144,16 +145,44 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return null;
       }
 
+      const lastChecked =
+        typeof token.lastChecked === "number" ? token.lastChecked : 0;
+      if (
+        !user &&
+        typeof token.id === "string" &&
+        token.isActive === true &&
+        now - lastChecked < refreshInterval
+      ) {
+        token.exp = now + maxAge;
+        return token;
+      }
+
       // Resolve the canonical user record so Prisma role changes reach the token.
       let dbUser = typeof token.id === "string"
         ? await prisma.user.findUnique({
             where: { id: token.id },
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+              image: true,
+              isActive: true,
+            },
           })
         : null;
 
       if (!dbUser && token.email) {
         dbUser = await prisma.user.findUnique({
           where: { email: token.email },
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+            image: true,
+            isActive: true,
+          },
         });
       }
 
@@ -169,6 +198,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       token.role = dbUser.role;
       token.image = dbUser.image ?? undefined;
       token.isActive = dbUser.isActive;
+      token.lastChecked = now;
       // Extend the session expiration on activity
       token.exp = now + maxAge;
 

@@ -146,7 +146,7 @@ export async function getHomepageSpotlightProducts() {
     },
     ["homepage-spotlight-products"],
     {
-      revalidate: 3600,
+      revalidate: 60,
       tags: ["products"],
     }
   )();
@@ -235,7 +235,7 @@ export async function getPopularProduct() {
       return null;
     }
   }, ["featured-product", "popular"], {
-    revalidate: 3600,
+    revalidate: 60,
     tags: ["products"],
   })();
 }
@@ -297,7 +297,7 @@ export async function getBestSellerProduct() {
         return null;
       }
   }, ["featured-product", "best-seller"], {
-    revalidate: 3600,
+    revalidate: 60,
     tags: ["products"],
   })();
 }
@@ -348,7 +348,7 @@ export async function getLatestProduct() {
     return null;
   }
   }, ["featured-product", "latest"], {
-    revalidate: 3600,
+    revalidate: 60,
     tags: ["products"],
   })();
 }

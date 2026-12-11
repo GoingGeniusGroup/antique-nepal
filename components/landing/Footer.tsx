@@ -68,6 +68,7 @@ export const Footer = () => {
                   alt={footer?.brand?.name || "Alena Collection"}
                   width={48}
                   height={48}
+                  sizes="48px"
                   className="w-10 h-10 object-contain"
                 />
               </div>

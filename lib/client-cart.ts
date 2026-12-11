@@ -6,6 +6,31 @@ export type GuestCartItem = {
 
 const GUEST_CART_KEY = "guestCartItems";
 let syncInProgress: Promise<number> | null = null;
+let cartCountVersion = 0;
+
+function dispatchCartUpdated() {
+  cartCountVersion += 1;
+  window.dispatchEvent(new Event("cartUpdated"));
+}
+
+export function getCartCountVersion() {
+  return cartCountVersion;
+}
+
+export function getStoredCartCount() {
+  if (typeof window === "undefined") return 0;
+
+  const count = Number.parseInt(localStorage.getItem("cartCount") || "0", 10);
+  return Number.isSafeInteger(count) ? Math.max(0, count) : 0;
+}
+
+export function updateStoredCartCount(delta: number, resetVisited = false) {
+  const count = Math.max(0, getStoredCartCount() + delta);
+  localStorage.setItem("cartCount", count.toString());
+  if (resetVisited) localStorage.removeItem("cartVisited");
+  dispatchCartUpdated();
+  return count;
+}
 
 function isGuestCartItem(value: unknown): value is GuestCartItem {
   return (
@@ -60,7 +85,7 @@ function saveGuestItems(items: GuestCartItem[]) {
     localStorage.removeItem(GUEST_CART_KEY);
   }
   localStorage.setItem("cartCount", count.toString());
-  window.dispatchEvent(new Event("cartUpdated"));
+  dispatchCartUpdated();
 }
 
 export function getGuestCartCount() {
@@ -140,7 +165,7 @@ async function syncGuestItems() {
     result.cartCount +
     remainingItems.reduce((total, item) => total + item.quantity, 0);
   localStorage.setItem("cartCount", totalCount.toString());
-  window.dispatchEvent(new Event("cartUpdated"));
+  dispatchCartUpdated();
   return totalCount;
 }
 

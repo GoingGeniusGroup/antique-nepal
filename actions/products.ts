@@ -2,7 +2,7 @@
 
 import prisma from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-import { revalidatePath, unstable_cache, updateTag } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { auth } from "@/lib/auth";
 import { CATEGORY_OPTIONS, getCategoryImage } from "@/data/category-options";
 
@@ -254,7 +254,7 @@ export async function getProducts(params: GetProductsParams) {
       String(cacheParams.perPage),
     ],
     {
-      revalidate: 3600,
+      revalidate: 60,
       tags: ["products"],
     }
   )();
@@ -307,7 +307,7 @@ export async function getProductById(id: string) {
       };
     },
     ["storefront-product-detail", id],
-    { revalidate: 3600, tags: ["products"] }
+    { revalidate: 60, tags: ["products"] }
     )(),
     session?.user?.id
       ? prisma.review.findMany({
@@ -420,7 +420,7 @@ export async function getRelatedProducts(
       categorySlug ?? "",
       "limit-4",
     ],
-    { revalidate: 3600, tags: ["products"] }
+    { revalidate: 60, tags: ["products"] }
   )();
 }
 
@@ -436,9 +436,6 @@ export async function incrementProductView(productId: string) {
         },
       },
     });
-    updateTag("products");
-
-    revalidatePath(`/products/${productId}`);
   } catch (error) {
     console.error("Failed to increment product view count:", error);
   }

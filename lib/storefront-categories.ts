@@ -55,5 +55,5 @@ export const getActiveStorefrontCategories = unstable_cache(
     });
   },
   ["active-storefront-categories"],
-  { revalidate: 3600, tags: ["categories"] }
+  { revalidate: 60, tags: ["categories"] }
 );

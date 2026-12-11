@@ -77,7 +77,7 @@ export default async function RootLayout({
         suppressHydrationWarning
         className={`${cinzel.variable} ${inter.variable} font-sans antialiased bg-background text-foreground relative min-h-screen`}
       >
-        <SessionProvider session={session}>
+        <SessionProvider session={session} refetchOnWindowFocus={false}>
           <ThemeProvider>
             <SettingsProvider>
               <ThemeAwareTopLoader />

@@ -18,7 +18,10 @@ import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProductData } from "@/actions/products";
 import { useSession } from "next-auth/react";
-import { addGuestCartItem } from "@/lib/client-cart";
+import {
+  addGuestCartItem,
+  updateStoredCartCount,
+} from "@/lib/client-cart";
 
 const VariantModal = dynamic(
   () => import("./variant-modal").then((module) => module.VariantModal),
@@ -124,6 +127,8 @@ export function ProductCard({
       return;
     }
 
+    updateStoredCartCount(quantity, true);
+
     try {
       const res = await fetch("/api/cart", {
         method: "POST",
@@ -136,25 +141,31 @@ export function ProductCard({
       });
 
       if (res.status === 401) {
+        updateStoredCartCount(-quantity);
         toast.error("Your session expired. Please sign in again.");
         router.push("/login");
         return;
       }
 
       if (!res.ok) {
-        throw new Error("Failed to add to cart");
+        const result: unknown = await res.json().catch(() => null);
+        const message =
+          typeof result === "object" &&
+          result !== null &&
+          "error" in result &&
+          typeof result.error === "string"
+            ? result.error
+            : "Failed to add to cart";
+        throw new Error(message);
       }
-
-      // Instantly update count in localStorage
-      const currentCount = parseInt(localStorage.getItem("cartCount") || "0");
-      localStorage.setItem("cartCount", (currentCount + quantity).toString());
-      localStorage.removeItem("cartVisited"); // Reset badge
-      window.dispatchEvent(new Event("storage")); // Trigger navbar update
 
       toast.success("Added to cart!");
     } catch (error) {
+      updateStoredCartCount(-quantity);
       console.error("[v0] Error adding to cart:", error);
-      throw error;
+      toast.error(
+        error instanceof Error ? error.message : "Failed to add to cart"
+      );
     }
   };
 
@@ -172,7 +183,11 @@ export function ProductCard({
             : "border-[#e8e0d8] bg-white"
         )}
       >
-        <Link href={`/products/${product.id}`} className="flex flex-col h-full">
+        <Link
+          href={`/products/${product.id}`}
+          prefetch={true}
+          className="flex flex-col h-full"
+        >
           <div className="relative w-full aspect-square bg-muted overflow-hidden">
             <Image
               src={productImage}

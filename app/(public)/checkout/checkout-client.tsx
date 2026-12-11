@@ -89,6 +89,7 @@ export default function CheckoutClient({
 }) {
   const router = useRouter();
   const { data: session, status } = useSession();
+  const userId = session?.user?.id;
   const [loading, setLoading] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +127,7 @@ export default function CheckoutClient({
     const fetchData = async () => {
       if (status === "loading") return;
       
-      if (!session?.user?.id) {
+      if (!userId) {
         setCartItems([]);
         setShippingAddress(EMPTY_SHIPPING_ADDRESS);
         setAddressErrors({});
@@ -135,7 +136,6 @@ export default function CheckoutClient({
         return;
       }
 
-      const userId = session.user.id;
       setLoading(true);
       setCartItems([]);
       setShippingAddress(EMPTY_SHIPPING_ADDRESS);
@@ -193,7 +193,7 @@ export default function CheckoutClient({
     return () => {
       isCurrent = false;
     };
-  }, [session, status, router]);
+  }, [userId, status, router]);
 
   const subtotal = Number(
     cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)

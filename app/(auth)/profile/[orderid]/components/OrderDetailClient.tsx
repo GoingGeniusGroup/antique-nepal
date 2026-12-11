@@ -254,6 +254,7 @@ export default function OrderDetailClient({ order }: OrderDetailClientProps) {
                         alt={item.productName}
                         width={80}
                         height={80}
+                        sizes="(min-width: 640px) 128px, 80px"
                         className="w-20 h-20 shrink-0 object-cover rounded-lg shadow-soft sm:w-32 sm:h-32"
                       />
                       <div className="min-w-0 flex-1">
