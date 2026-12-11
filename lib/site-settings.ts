@@ -2,12 +2,18 @@ import type { Prisma } from "@prisma/client";
 import { unstable_cache } from "next/cache";
 import prisma from "@/lib/prisma";
 
-const KEYS = ["general", "hero", "banner", "footer", "homepage"] as const;
+export const SITE_SETTING_KEYS = [
+  "general",
+  "hero",
+  "banner",
+  "footer",
+  "homepage",
+] as const;
 
 export const getSiteSettings = unstable_cache(
   async () => {
     const rows = await prisma.siteSetting.findMany({
-      where: { key: { in: [...KEYS] } },
+      where: { key: { in: [...SITE_SETTING_KEYS] } },
     });
 
     const data: Record<string, Prisma.JsonValue> = {};

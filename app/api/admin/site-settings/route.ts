@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requireAdminApi } from "@/lib/admin-api-auth";
 import prisma from "@/lib/prisma";
-import { getSiteSettings } from "@/lib/site-settings";
+import {
+  getSiteSettings,
+  SITE_SETTING_KEYS,
+} from "@/lib/site-settings";
 
 type SettingsPayload = {
   general?: { siteName?: string; logo?: string };
@@ -47,8 +50,6 @@ type SettingsPayload = {
   };
 };
 
-const KEYS = ["general", "hero", "banner", "footer", "homepage"] as const;
-
 export async function GET() {
   const { response } = await requireAdminApi();
   if (response) return response;
@@ -63,7 +64,7 @@ export async function PATCH(req: Request) {
 
   const body = (await req.json()) as SettingsPayload;
   const ops = [] as any[];
-  for (const key of KEYS) {
+  for (const key of SITE_SETTING_KEYS) {
     if ((body as any)[key]) {
       ops.push(
         prisma.siteSetting.upsert({
