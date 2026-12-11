@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/admin-utils";
 import { CategoryForm } from "@/components/admin/category/category-form";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Badge } from "@/components/ui/badge";
+import { getCategoryImage, isDeletedCategoryImage } from "@/data/category-options";
 
 type Row = {
   id: string;
@@ -65,17 +66,24 @@ export default function CategoryPage() {
     {
       key: "image",
       label: "Image",
-      render: (r) => (
-        <div className="w-16 h-16 relative">
-          <Image
-            src={r.image || "/product_placeholder.jpeg"}
-            alt={r.name}
-            fill
-            sizes="64px"
-            className="object-cover rounded-md"
-          />
-        </div>
-      ),
+      render: (r) => {
+        const image =
+          r.image && !isDeletedCategoryImage(r.image)
+            ? r.image
+            : getCategoryImage(r.slug) ?? "/product_placeholder.jpeg";
+
+        return (
+          <div className="w-16 h-16 relative">
+            <Image
+              src={image}
+              alt={r.name}
+              fill
+              sizes="64px"
+              className="object-cover rounded-md"
+            />
+          </div>
+        );
+      },
     },
     {
       key: "name",

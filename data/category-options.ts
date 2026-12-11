@@ -10,6 +10,11 @@ export const CATEGORY_OPTIONS = [
     name: "Cord Set",
     image: "/images/products/cordset-01.jpg",
   },
+  {
+    slug: "ladies-coat",
+    name: "Ladies Coat",
+    image: "/images/products/coat1.jpg",
+  },
   { slug: "sweater", name: "Sweater", image: "/images/products/sweater1.jpg" },
   {
     slug: "hand-bags",
@@ -36,6 +41,10 @@ export function getCategoryImage(categoryName: string): string | undefined {
   )?.image;
 }
 
+export function isDeletedCategoryImage(image: string | null | undefined): boolean {
+  return image?.startsWith("/uploads/") || image?.startsWith("/catimage/") || false;
+}
+
 export function orderCategories<
   T extends { slug: string; name: string; image?: string | null },
 >(
@@ -47,8 +56,18 @@ export function orderCategories<
 
   return CATEGORY_OPTIONS.flatMap(({ slug, name, image }) => {
     const category = categoriesBySlug.get(slug);
+    const categoryImage = category?.image;
     return category
-      ? [{ ...category, name, image: category.image || image }]
+      ? [
+          {
+            ...category,
+            name,
+            image:
+              categoryImage && !isDeletedCategoryImage(categoryImage)
+                ? categoryImage
+                : image,
+          },
+        ]
       : [];
   });
 }

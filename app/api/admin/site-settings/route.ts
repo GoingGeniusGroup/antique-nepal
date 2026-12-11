@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
-import { revalidateTag, unstable_cache } from "next/cache";
+import { revalidateTag } from "next/cache";
 import { requireAdminApi } from "@/lib/admin-api-auth";
+import prisma from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/site-settings";
 
 type SettingsPayload = {
   general?: { siteName?: string; logo?: string };
@@ -47,30 +48,6 @@ type SettingsPayload = {
 };
 
 const KEYS = ["general", "hero", "banner", "footer", "homepage"] as const;
-
-const getSiteSettings = unstable_cache(
-  async () => {
-    const rows = await prisma.siteSetting.findMany({
-      where: { key: { in: KEYS as unknown as string[] } },
-    });
-
-    const data: Record<string, any> = {};
-    for (const r of rows) data[r.key] = r.value;
-
-    return {
-      general: data.general || {},
-      hero: data.hero || {},
-      banner: data.banner || {},
-      footer: data.footer || {},
-      homepage: data.homepage || {},
-    };
-  },
-  ["site-settings"],
-  {
-    revalidate: 60,
-    tags: ["site-settings"],
-  }
-);
 
 export async function GET() {
   const { response } = await requireAdminApi();

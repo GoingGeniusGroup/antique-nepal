@@ -59,12 +59,20 @@ const SigninForm = () => {
           : "Logged in successfully";
       toast.success(successMessage);
       const session = await getSession();
+      const requestedCallback = new URLSearchParams(
+        window.location.search
+      ).get("callbackUrl");
+      const safeCallback =
+        requestedCallback?.startsWith("/") &&
+        !requestedCallback.startsWith("//")
+          ? requestedCallback
+          : "/";
       const destination =
         session?.user?.role === "ADMIN"
           ? "/admin"
           : session?.user?.role === "DELIVERY"
             ? "/delivery"
-            : "/";
+            : safeCallback;
       router.push(destination);
     }
   };

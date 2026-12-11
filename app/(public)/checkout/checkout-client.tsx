@@ -24,6 +24,7 @@ import {
   shippingAddressSchema,
   type ShippingAddressInput,
 } from "@/lib/shipping";
+import { syncGuestCartToServer } from "@/lib/client-cart";
 
 interface CartItem {
   id: string;
@@ -130,7 +131,7 @@ export default function CheckoutClient({
         setShippingAddress(EMPTY_SHIPPING_ADDRESS);
         setAddressErrors({});
         setLoadedAddressUserId(null);
-        router.push("/login");
+        router.push("/login?callbackUrl=%2Fcheckout");
         return;
       }
 
@@ -142,6 +143,7 @@ export default function CheckoutClient({
       setLoadedAddressUserId(null);
 
       try {
+        await syncGuestCartToServer();
         const [cartResult, addressResult] = await Promise.all([
           getCart(),
           getLatestShippingAddress(),
@@ -150,6 +152,14 @@ export default function CheckoutClient({
 
         if (cartResult.success && cartResult.items) {
           setCartItems(cartResult.items);
+          const count = cartResult.items.reduce(
+            (total, item) => total + item.quantity,
+            0
+          );
+          localStorage.setItem("cartCount", count.toString());
+          window.dispatchEvent(new Event("storage"));
+        } else if (!cartResult.success) {
+          throw new Error(cartResult.error || "Could not load your cart.");
         }
 
         if (addressResult.success && addressResult.address) {
@@ -165,7 +175,11 @@ export default function CheckoutClient({
       } catch (error) {
         if (isCurrent) {
           console.error("Failed to fetch checkout data:", error);
-          toast.error("Failed to load checkout data");
+          toast.error(
+            error instanceof Error
+              ? error.message
+              : "Failed to load checkout data"
+          );
         }
       } finally {
         if (isCurrent) {
@@ -272,6 +286,19 @@ export default function CheckoutClient({
     setSubmitting(true);
     setPaymentError("");
     try {
+      await syncGuestCartToServer();
+      const currentCart = await getCart();
+      if (!currentCart.success || !currentCart.items) {
+        throw new Error(currentCart.error || "Could not refresh your cart.");
+      }
+      setCartItems(currentCart.items);
+      if (currentCart.items.length === 0) {
+        localStorage.setItem("cartCount", "0");
+        window.dispatchEvent(new Event("storage"));
+        toast.error("Your cart is empty");
+        return;
+      }
+
       const result = await createOrder({
         shippingAddress: parsedAddress.data,
         paymentMethod,
@@ -280,7 +307,7 @@ export default function CheckoutClient({
       });
 
       if (result.success && result.order) {
-        // The existing order action clears the server cart after creating an order.
+        setCartItems([]);
         localStorage.setItem("cartCount", "0");
         localStorage.removeItem("cartVisited");
         window.dispatchEvent(new Event("storage"));
@@ -368,6 +395,12 @@ export default function CheckoutClient({
         }, 1500);
       } else {
         const message = result.error || "Failed to place order";
+        if (/cart is empty/i.test(message)) {
+          const refreshedCart = await getCart();
+          if (refreshedCart.success && refreshedCart.items) {
+            setCartItems(refreshedCart.items);
+          }
+        }
         if (appliedCoupon && /promo code/i.test(message)) {
           setAppliedCoupon(null);
           setCouponError(message);
@@ -379,7 +412,9 @@ export default function CheckoutClient({
       const message =
         paymentMethod === "eSewa" || paymentMethod === "Khalti"
           ? `Your order was created, but we couldn't start ${paymentMethod} payment. Please contact support before placing another order.`
-          : "Failed to place order";
+          : error instanceof Error
+            ? error.message
+            : "Failed to place order";
       setPaymentError(message);
       toast.error(message);
     } finally {

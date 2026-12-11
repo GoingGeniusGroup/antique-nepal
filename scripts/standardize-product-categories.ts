@@ -27,18 +27,25 @@ const canonicalCategories = [
     displayOrder: 3,
   },
   {
+    name: "ladies coat",
+    slug: "ladies-coat",
+    image: "/images/products/coat1.jpg",
+    description: "Elegant coats for women.",
+    displayOrder: 4,
+  },
+  {
     name: "sweater",
     slug: "sweater",
     image: "/images/products/sweater1.jpg",
     description: "Warm layers for cooler days.",
-    displayOrder: 4,
+    displayOrder: 5,
   },
   {
     name: "hand bags",
     slug: "hand-bags",
     image: "/images/products/handbag4.jpg",
     description: "Everyday hand bags and accessories.",
-    displayOrder: 5,
+    displayOrder: 6,
   },
 ] as const;
 
@@ -48,6 +55,7 @@ const targetByCategoryName = new Map<string, string>([
   ["kurthi set", "kurthi set"],
   ["ladies kurtha", "kurthi set"],
   ["cord set", "cord set"],
+  ["ladies coat", "ladies coat"],
   ["sweater", "sweater"],
   ["hand bags", "hand bags"],
 ]);

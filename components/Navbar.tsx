@@ -36,6 +36,10 @@ import {
 
 import { useGeneralSettings } from "@/contexts/settings-context";
 import { orderCategories } from "@/data/category-options";
+import {
+  getGuestCartCount,
+  syncGuestCartToServer,
+} from "@/lib/client-cart";
 import navigationData from "@/data/navigation.json";
 import { signOut, useSession } from "next-auth/react";
 import toast from "react-hot-toast";
@@ -91,29 +95,40 @@ export const Navbar = () => {
   }, [pathname]);
 
   useEffect(() => {
-    fetch("/api/categories")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch categories");
-        return res.json();
-      })
-      .then((data) => {
-        if (Array.isArray(data)) setCategories(data);
-      })
-      .catch(console.error);
+    const fetchCategories = () => {
+      void fetch("/api/categories", { cache: "no-store" })
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to fetch categories");
+          return res.json();
+        })
+        .then((data) => {
+          if (Array.isArray(data)) setCategories(data);
+        })
+        .catch(console.error);
+    };
+
+    fetchCategories();
+    window.addEventListener("categoriesUpdated", fetchCategories);
+    return () =>
+      window.removeEventListener("categoriesUpdated", fetchCategories);
   }, []);
 
   const fetchCounts = useCallback(async () => {
     if (!userId) {
-      setCartCount(0);
+      const count = getGuestCartCount();
+      setCartCount(count);
+      localStorage.setItem("cartCount", count.toString());
+      setShowCartBadge(
+        count > 0 && localStorage.getItem("cartVisited") !== "true"
+      );
       setWishlistCount(0);
-      setShowCartBadge(false);
       setShowWishlistBadge(false);
       return;
     }
 
     try {
       const [cartRes, wishlistRes] = await Promise.all([
-        fetch(`/api/cart`),
+        fetch(`/api/cart`, { cache: "no-store" }),
         isAdmin
           ? Promise.resolve(null)
           : fetch(`/api/wishlist?userId=${userId}`),
@@ -121,7 +136,11 @@ export const Navbar = () => {
 
       if (cartRes.ok) {
         const cartData = await cartRes.json();
-        const count = cartData?.cart?.items?.length || 0;
+        const serverCount = (cartData?.cart?.items || []).reduce(
+          (sum: number, item: { quantity: number }) => sum + item.quantity,
+          0
+        );
+        const count = serverCount + getGuestCartCount();
         setCartCount(count);
         if (typeof window !== "undefined") {
           localStorage.setItem("cartCount", count.toString());
@@ -176,7 +195,20 @@ export const Navbar = () => {
       }
     }
 
-    fetchCounts();
+    if (userId) {
+      void syncGuestCartToServer()
+        .then(() => fetchCounts())
+        .catch((error: unknown) => {
+          console.error("Failed to sync guest cart:", error);
+          void fetchCounts();
+        });
+    } else {
+      const count = getGuestCartCount();
+      setCartCount(count);
+      setShowCartBadge(
+        count > 0 && localStorage.getItem("cartVisited") !== "true"
+      );
+    }
 
     const interval = setInterval(fetchCounts, 30000);
     return () => clearInterval(interval);
@@ -201,14 +233,9 @@ export const Navbar = () => {
 
     const handleStorageChange = () => {
       if (userId) {
-        const cartCount = parseInt(
-          localStorage.getItem("cartCount") || "0",
-          10
-        );
+        void fetchCounts();
         const cartVisited = localStorage.getItem("cartVisited");
 
-        setCartCount(cartCount);
-        setShowCartBadge(cartCount > 0 && cartVisited !== "true");
         if (!isAdmin) {
           const wishlistCount = parseInt(
             localStorage.getItem("wishlistCount") || "0",
@@ -223,16 +250,25 @@ export const Navbar = () => {
           setWishlistCount(0);
           setShowWishlistBadge(false);
         }
+      } else {
+        const count = getGuestCartCount();
+        setCartCount(count);
+        localStorage.setItem("cartCount", count.toString());
+        setShowCartBadge(
+          count > 0 && localStorage.getItem("cartVisited") !== "true"
+        );
       }
     };
 
     window.addEventListener("storage", handleStorageChange);
+    window.addEventListener("cartUpdated", handleStorageChange);
     window.addEventListener("countsUpdated", handleStorageChange);
     return () => {
       window.removeEventListener("storage", handleStorageChange);
+      window.removeEventListener("cartUpdated", handleStorageChange);
       window.removeEventListener("countsUpdated", handleStorageChange);
     };
-  }, [userId, isAdmin, hasMounted]);
+  }, [userId, isAdmin, hasMounted, fetchCounts]);
 
   return (
     <>

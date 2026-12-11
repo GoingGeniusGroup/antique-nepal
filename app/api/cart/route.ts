@@ -41,7 +41,13 @@ export async function GET() {
               },
             },
             productVariant: {
-              select: { name: true, sku: true, color: true, size: true },
+              select: {
+                name: true,
+                sku: true,
+                color: true,
+                size: true,
+                price: true,
+              },
             },
           },
         },
@@ -54,7 +60,7 @@ export async function GET() {
             ...cart,
             items: cart.items.map((item) => ({
               ...item,
-              price: Number(item.price),
+              price: Number(item.productVariant?.price ?? item.product.price),
             })),
           }
         : null,
@@ -168,7 +174,7 @@ export async function POST(req: NextRequest) {
     if (existingItem) {
       const updatedItem = await prisma.cartItem.update({
         where: { id: existingItem.id },
-        data: { quantity: requestedQuantity },
+        data: { quantity: requestedQuantity, price },
       });
       return NextResponse.json({ cartItem: updatedItem });
     }

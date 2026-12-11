@@ -16,6 +16,7 @@ import {
   incrementProductView,
   type ProductData,
 } from "@/actions/products";
+import { addGuestCartItem } from "@/lib/client-cart";
 
 interface Wishlist {
   id: string;
@@ -192,8 +193,8 @@ const ProductDetailClient = ({
   };
 
   const handleAddToCartClick = () => {
-    if (!userId) {
-      toast.error("You must be signed in to add items to cart.");
+    if (isAdmin) {
+      toast.error("Admin users cannot add items to cart.");
       return;
     }
 
@@ -211,7 +212,8 @@ const ProductDetailClient = ({
 
   const handleAddToCart = async (variantId: string | null, qty: number) => {
     if (!userId) {
-      toast.error("Please sign in to add items to cart");
+      addGuestCartItem(product.id, variantId, qty);
+      toast.success("Added to your cart");
       return;
     }
 

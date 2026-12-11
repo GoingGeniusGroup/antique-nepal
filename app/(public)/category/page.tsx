@@ -19,7 +19,7 @@ const pageData = {
   hero: {
     title: "Our Collections",
     subtitle:
-      "Explore Kurthi Tops, Kurthi Sets, Cord Sets, Sweaters, and Hand Bags at Alena Collection.",
+      "Explore Kurthi Tops, Kurthi Sets, Cord Sets, Ladies Coats, Sweaters, and Hand Bags at Alena Collection.",
   },
   whyChoose: [
     {

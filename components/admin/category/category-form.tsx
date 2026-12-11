@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Save } from "lucide-react";
 import Image from "next/image";
+import { getCategoryImage, isDeletedCategoryImage } from "@/data/category-options";
 
 type CategoryData = {
   id?: string;
@@ -22,16 +23,25 @@ type Props = {
   onSave: (category: CategoryData) => void;
 };
 
+function getEditableImage(category?: CategoryData | null) {
+  if (!category?.image || isDeletedCategoryImage(category.image)) {
+    return getCategoryImage(category?.slug ?? "") ?? null;
+  }
+  return category.image;
+}
+
 export function CategoryForm({ category, onSave }: Props) {
   const [categoryData, setCategoryData] = useState<CategoryData>({
     id: category?.id,
     name: category?.name || "",
     slug: category?.slug || "",
     description: category?.description || "",
-    image: category?.image || null,
+    image: getEditableImage(category),
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(category?.image || null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    getEditableImage(category)
+  );
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -41,9 +51,9 @@ export function CategoryForm({ category, onSave }: Props) {
         name: category.name || "",
         slug: category.slug || "",
         description: category.description || "",
-        image: category.image || null,
+        image: getEditableImage(category),
       });
-      setPreviewUrl(category.image || null);
+      setPreviewUrl(getEditableImage(category));
     }
   }, [category]);
 
@@ -71,8 +81,9 @@ export function CategoryForm({ category, onSave }: Props) {
     formData.append("name", categoryData.name);
     formData.append("slug", categoryData.slug);
     formData.append("description", categoryData.description || "");
+    formData.append("image", categoryData.image || "");
     if (imageFile) {
-      formData.append("image", imageFile);
+      formData.append("imageFile", imageFile);
     }
 
     try {
@@ -97,6 +108,7 @@ export function CategoryForm({ category, onSave }: Props) {
           ? "✅ Category updated successfully!"
           : "✅ Category created successfully!"
       );
+      window.dispatchEvent(new Event("categoriesUpdated"));
       onSave(savedCategory.category);
     } catch (err) {
       console.error(err);
@@ -147,8 +159,20 @@ export function CategoryForm({ category, onSave }: Props) {
           />
         </div>
         <div>
-          <Label htmlFor="image">Category Image</Label>
-          <Input id="image" type="file" onChange={handleImageChange} />
+          <Label htmlFor="image">Category Image Path</Label>
+          <Input
+            id="image"
+            value={categoryData.image || ""}
+            onChange={(e) => {
+              const image = e.target.value || null;
+              updateField("image", image);
+              setPreviewUrl(image);
+              setImageFile(null);
+            }}
+            placeholder="/images/products/coat1.jpg"
+          />
+          <Label htmlFor="imageFile">Or upload an image</Label>
+          <Input id="imageFile" type="file" accept="image/*" onChange={handleImageChange} />
           {previewUrl && (
             <div className="mt-4">
               <Image
@@ -156,6 +180,7 @@ export function CategoryForm({ category, onSave }: Props) {
                 alt="Category preview"
                 width={200}
                 height={200}
+                unoptimized={previewUrl.startsWith("blob:")}
                 className="object-cover rounded-md"
               />
             </div>

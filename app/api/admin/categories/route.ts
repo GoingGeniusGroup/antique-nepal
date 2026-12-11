@@ -55,7 +55,14 @@ export async function POST(req: NextRequest) {
         const name = formData.get("name") as string;
         const slug = formData.get("slug") as string;
         const description = formData.get("description") as string | null;
-        const imageFile = formData.get("image") as File | null;
+        const imageValue = formData.get("image");
+        const imageFileValue = formData.get("imageFile");
+        const imageFile =
+            imageFileValue instanceof File && imageFileValue.size > 0
+                ? imageFileValue
+                : null;
+        const submittedImage =
+            typeof imageValue === "string" ? imageValue.trim() || null : null;
 
         if (!name || !slug) {
             return NextResponse.json({ success: false, message: "Name and slug are required" }, { status: 400 });
@@ -76,16 +83,16 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        let imageUrl: string | undefined;
+        let imageUrl: string | null | undefined = submittedImage;
         if (imageFile) {
             const bytes = await imageFile.arrayBuffer();
             const buffer = Buffer.from(bytes);
-            const uploadDir = path.join(process.cwd(), "public/catimage");
+            const uploadDir = path.join(process.cwd(), "public/images/categories");
             await mkdir(uploadDir, { recursive: true }); // Ensure directory exists
-            const filename = `${Date.now()}-${imageFile.name}`;
+            const filename = `${Date.now()}-${path.basename(imageFile.name)}`;
             const filepath = path.join(uploadDir, filename);
             await writeFile(filepath, buffer);
-            imageUrl = `/catimage/${filename}`;
+            imageUrl = `/images/categories/${filename}`;
         }
 
         // Create category
@@ -97,7 +104,7 @@ export async function POST(req: NextRequest) {
                 image: imageUrl,
             },
         });
-        revalidateTag("categories", "max");
+        revalidateTag("categories", { expire: 0 });
         revalidateTag("products", "max");
         return NextResponse.json({ success: true, category }, { status: 201 });
     } catch (error) {
@@ -124,7 +131,14 @@ export async function PUT(req: NextRequest) {
         const name = formData.get("name") as string;
         const slug = formData.get("slug") as string;
         const description = formData.get("description") as string | null;
-        const imageFile = formData.get("image") as File | null;
+        const imageValue = formData.get("image");
+        const imageFileValue = formData.get("imageFile");
+        const imageFile =
+            imageFileValue instanceof File && imageFileValue.size > 0
+                ? imageFileValue
+                : null;
+        const submittedImage =
+            typeof imageValue === "string" ? imageValue.trim() || null : undefined;
 
         if (!name || !slug) {
             return NextResponse.json({ success: false, message: "Name and slug are required" }, { status: 400 });
@@ -142,21 +156,26 @@ export async function PUT(req: NextRequest) {
             }
         }
 
-        let imageUrl: string | undefined = existing.image || undefined;
+        let imageUrl: string | null | undefined =
+            submittedImage === undefined ? existing.image : submittedImage;
         if (imageFile) {
-            if (existing.image) {
-                const oldImagePath = path.join(process.cwd(), "public", existing.image);
+            if (existing.image?.startsWith("/images/categories/")) {
+                const oldImagePath = path.join(
+                    process.cwd(),
+                    "public",
+                    existing.image.slice(1)
+                );
                 try { await unlink(oldImagePath); } catch (err) { console.error("Failed to delete old image:", err); }
             }
 
             const bytes = await imageFile.arrayBuffer();
             const buffer = Buffer.from(bytes);
-            const uploadDir = path.join(process.cwd(), "public/catimage");
+            const uploadDir = path.join(process.cwd(), "public/images/categories");
             await mkdir(uploadDir, { recursive: true });
-            const filename = `${Date.now()}-${imageFile.name}`;
+            const filename = `${Date.now()}-${path.basename(imageFile.name)}`;
             const filepath = path.join(uploadDir, filename);
             await writeFile(filepath, buffer);
-            imageUrl = `/catimage/${filename}`;
+            imageUrl = `/images/categories/${filename}`;
         }
 
         const category = await prisma.category.update({
@@ -164,7 +183,7 @@ export async function PUT(req: NextRequest) {
             data: { name, slug, description, image: imageUrl },
         });
 
-        revalidateTag("categories", "max");
+        revalidateTag("categories", { expire: 0 });
         revalidateTag("products", "max");
         return NextResponse.json({ success: true, category });
     } catch (error) {
@@ -199,11 +218,15 @@ export async function DELETE(req: NextRequest) {
             await tx.productCategory.deleteMany({ where: { categoryId: id } });
             await tx.category.delete({ where: { id } });
         });
-        revalidateTag("categories", "max");
+        revalidateTag("categories", { expire: 0 });
         revalidateTag("products", "max");
 
-        if (existing.image) {
-            const imagePath = path.join(process.cwd(), "public", existing.image);
+        if (existing.image?.startsWith("/images/categories/")) {
+            const imagePath = path.join(
+                process.cwd(),
+                "public",
+                existing.image.slice(1)
+            );
             try { await unlink(imagePath); } catch (err) { console.error("Failed to delete image file:", err); }
         }
 

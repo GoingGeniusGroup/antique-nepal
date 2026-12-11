@@ -108,6 +108,7 @@ The ordered category options in `data/category-options.ts`, also used as the acc
 | tops | `tops` |
 | kurthi set | `kurthi-set` |
 | cord set | `cord-set` |
+| ladies coat | `ladies-coat` |
 | sweater | `sweater` |
 | hand bags | `hand-bags` |
 

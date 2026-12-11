@@ -12,7 +12,15 @@ const GoogleSigninButton = () => {
     try {
       // Redirect to homepage after login, unless already on a different page
       const isAuthPage = pathname === "/login" || pathname === "/register";
-      const callbackUrl = isAuthPage ? "/" : pathname;
+      const requestedCallback = new URLSearchParams(
+        window.location.search
+      ).get("callbackUrl");
+      const safeCallback =
+        requestedCallback?.startsWith("/") &&
+        !requestedCallback.startsWith("//")
+          ? requestedCallback
+          : "/";
+      const callbackUrl = isAuthPage ? safeCallback : pathname;
 
       await signIn("google", {
         callbackUrl: callbackUrl || "/",

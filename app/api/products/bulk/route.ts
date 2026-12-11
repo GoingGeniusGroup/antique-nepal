@@ -5,7 +5,14 @@ import db from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/admin-api-auth";
 import { ensureDefaultProductInventory } from "@/lib/product-inventory";
 
-const ALLOWED_CATEGORIES = ["tops", "kurthi set", "cord set", "sweater", "hand bags"] as const;
+const ALLOWED_CATEGORIES = [
+  "tops",
+  "kurthi set",
+  "cord set",
+  "ladies coat",
+  "sweater",
+  "hand bags",
+] as const;
 
 const productImageSchema = z
   .string()

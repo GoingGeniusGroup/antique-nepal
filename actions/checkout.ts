@@ -83,8 +83,14 @@ export async function createOrder(data: {
       return { success: false, error: "Cart is empty" };
     }
 
-    const unavailableItem = cart.items.find((item) => {
-      if (!item.product.isActive) return true;
+    const checkoutItems = cart.items.map((item) => ({
+      ...item,
+      price: item.productVariant?.price ?? item.product.price,
+    }));
+    const unavailableItem = checkoutItems.find((item) => {
+      if (!item.product.isActive || item.productVariant?.isActive === false) {
+        return true;
+      }
 
       const availableQuantity = item.productVariant
         ? Math.max(
@@ -105,7 +111,7 @@ export async function createOrder(data: {
     }
 
     const subtotal = Number(
-      cart.items
+      checkoutItems
         .reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
         .toFixed(2)
     );
@@ -204,7 +210,7 @@ export async function createOrder(data: {
           billingAddressId: savedAddress.id,
           customerNote: data.customerNote,
           items: {
-            create: cart.items.map((item) => ({
+            create: checkoutItems.map((item) => ({
               productId: item.productId,
               productVariantId: item.productVariantId,
               productName: item.product.name,
@@ -284,7 +290,7 @@ export async function getCart() {
               },
             },
             productVariant: {
-              select: { color: true, size: true },
+              select: { color: true, size: true, price: true },
             },
           },
         },
@@ -295,7 +301,7 @@ export async function getCart() {
       cart?.items.map((ci) => ({
         id: ci.id,
         name: ci.product.name,
-        price: Number(ci.price),
+        price: Number(ci.productVariant?.price ?? ci.product.price),
         quantity: ci.quantity,
         color: ci.productVariant?.color || "",
         size: ci.productVariant?.size || "",

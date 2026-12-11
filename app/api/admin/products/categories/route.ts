@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     });
 
     revalidateTag("products", "max");
-    revalidateTag("categories", "max");
+    revalidateTag("categories", { expire: 0 });
     return NextResponse.json({ message: "Categories assigned successfully" });
   } catch (err) {
     console.error(err);

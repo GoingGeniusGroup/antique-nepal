@@ -112,7 +112,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       
       // Fetch site settings (hero, banner, homepage, general)
       const [siteSettingsRes, footerRes] = await Promise.all([
-        fetch("/api/admin/site-settings", { cache: "no-store" }),
+        fetch("/api/site-settings", { cache: "no-store" }),
         fetch("/api/footer", { cache: "no-store" }),
       ]);
       

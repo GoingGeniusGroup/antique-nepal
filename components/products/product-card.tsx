@@ -18,6 +18,7 @@ import { useState } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProductData } from "@/actions/products";
 import { useSession } from "next-auth/react";
+import { addGuestCartItem } from "@/lib/client-cart";
 
 const VariantModal = dynamic(
   () => import("./variant-modal").then((module) => module.VariantModal),
@@ -82,11 +83,6 @@ export function ProductCard({
     e.stopPropagation();
     e.nativeEvent.stopImmediatePropagation();
 
-    if (!session?.user?.id) {
-      toast.error("Please sign in to add items to cart");
-      return;
-    }
-
     if (isAdmin) {
       toast.error("Admin users cannot add to cart");
       return;
@@ -109,16 +105,17 @@ export function ProductCard({
     variantId: string | null,
     quantity: number
   ) => {
-    if (!session?.user?.id) {
-      toast.error("Please sign in to add items to cart");
-      return;
-    }
-
     if (
       activeVariants.length > 0 &&
       (!variantId || !activeVariants.some((variant) => variant.id === variantId))
     ) {
       toast.error("Please select an available product option.");
+      return;
+    }
+
+    if (!session?.user?.id) {
+      addGuestCartItem(product.id, variantId, quantity);
+      toast.success("Added to your cart");
       return;
     }
 
