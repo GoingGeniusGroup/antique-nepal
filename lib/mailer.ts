@@ -76,11 +76,12 @@ export async function sendOrderReceiptEmail({
   }
 
   const configuredFrom = process.env.EMAIL_FROM?.trim();
-  const fromAddress =
+  const configuredAddress =
     configuredFrom ||
     (process.env.NODE_ENV === "development"
       ? "Alena Collection <onboarding@resend.dev>"
       : "");
+  const fromAddress = configuredAddress.replace(/^(['"])(.*)\1$/, "$2").trim();
   if (!fromAddress) {
     throw new Error(
       "Missing EMAIL_FROM. Configure a sender address on a verified Resend domain."
