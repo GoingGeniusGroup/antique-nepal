@@ -17,6 +17,7 @@ function isGuestCartItem(value: unknown): value is GuestCartItem {
     "variantId" in value &&
     (value.variantId === null || typeof value.variantId === "string") &&
     "quantity" in value &&
+    typeof value.quantity === "number" &&
     Number.isSafeInteger(value.quantity) &&
     value.quantity > 0
   );
