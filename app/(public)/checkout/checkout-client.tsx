@@ -93,6 +93,8 @@ export default function CheckoutClient({
   const [loading, setLoading] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placedOrderId, setPlacedOrderId] = useState("");
   const [loadedAddressUserId, setLoadedAddressUserId] = useState<string | null>(
     null
   );
@@ -307,6 +309,8 @@ export default function CheckoutClient({
       });
 
       if (result.success && result.order) {
+        setOrderPlaced(true);
+        setPlacedOrderId(result.order.id);
         setCartItems([]);
         localStorage.setItem("cartCount", "0");
         localStorage.removeItem("cartVisited");
@@ -389,10 +393,7 @@ export default function CheckoutClient({
         }
 
         toast.success(`Order placed successfully! Order #${result.order.orderNumber}`);
-
-        setTimeout(() => {
-          router.push("/profile");
-        }, 1500);
+        router.replace(`/profile/${encodeURIComponent(result.order.id)}`);
       } else {
         const message = result.error || "Failed to place order";
         if (/cart is empty/i.test(message)) {
@@ -460,7 +461,23 @@ export default function CheckoutClient({
     return (
       <div className="min-h-screen pt-24 pb-16">
         <div className="container mx-auto max-w-2xl px-3 text-center sm:px-4">
-          {paymentSuccessOrderId ? (
+          {orderPlaced ? (
+            <div className="mb-8 rounded-md border border-green-500/30 bg-green-500/10 p-6">
+              <h1 className="mb-2 text-2xl font-bold text-green-700 dark:text-green-400">
+                Order confirmed
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Redirecting to your order...
+              </p>
+              {placedOrderId && (
+                <Button asChild className="mt-4">
+                  <Link href={`/profile/${encodeURIComponent(placedOrderId)}`}>
+                    View order
+                  </Link>
+                </Button>
+              )}
+            </div>
+          ) : paymentSuccessOrderId ? (
             <div className="mb-8 rounded-md border border-green-500/30 bg-green-500/10 p-6">
               <h1 className="mb-2 text-2xl font-bold text-green-700 dark:text-green-400">
                 Payment successful
