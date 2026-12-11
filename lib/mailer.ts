@@ -87,10 +87,13 @@ export async function sendOrderReceiptEmail({
     );
   }
   const fromEmail = fromAddress.match(/<([^<>]+)>/)?.[1] ?? fromAddress;
+  const isResendTestSender =
+    fromEmail.toLowerCase() === "onboarding@resend.dev";
   if (
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail) ||
     (process.env.NODE_ENV === "production" &&
-      fromEmail.toLowerCase().endsWith("@resend.dev"))
+      fromEmail.toLowerCase().endsWith("@resend.dev") &&
+      !isResendTestSender)
   ) {
     throw new Error(
       "EMAIL_FROM must be a valid address on a verified sending domain in production."
